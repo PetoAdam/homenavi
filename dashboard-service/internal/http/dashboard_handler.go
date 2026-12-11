@@ -15,7 +15,7 @@ import (
 )
 
 type DashboardService interface {
-	Catalog(context.Context, dashboard.AuthContext) []dashboard.WidgetType
+	Catalog(context.Context, dashboard.AuthContext) ([]dashboard.WidgetType, error)
 	Weather(string) dashboard.WeatherResponse
 	GetMyDashboard(context.Context, uuid.UUID) (dashboard.Dashboard, error)
 	PutMyDashboard(context.Context, uuid.UUID, int, json.RawMessage) (dashboard.Dashboard, error)
@@ -82,7 +82,12 @@ func (h *Handler) HandleCatalog(w http.ResponseWriter, r *http.Request) {
 	if cookie, err := r.Cookie("auth_token"); err == nil {
 		authCtx.AuthToken = strings.TrimSpace(cookie.Value)
 	}
-	writeJSON(w, http.StatusOK, h.service.Catalog(r.Context(), authCtx))
+	catalog, err := h.service.Catalog(r.Context(), authCtx)
+	if err != nil {
+		writeJSONError(w, http.StatusServiceUnavailable, "widget catalog temporarily unavailable")
+		return
+	}
+	writeJSON(w, http.StatusOK, catalog)
 }
 
 func (h *Handler) HandleWeather(w http.ResponseWriter, r *http.Request) {

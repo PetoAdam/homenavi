@@ -24,7 +24,7 @@
 
 .history-chart-svg {
   width: 100%;
-  height: var(--history-chart-height, 180px);
+  height: var(--history-chart-height, 11.25rem);
   background: var(--color-surface-panel-soft);
   border: 1px solid var(--color-glass-border-xlight);
   border-radius: 14px;
@@ -33,7 +33,7 @@
 
 .history-chart-axis {
   fill: rgba(255, 255, 255, 0.65);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -108,7 +108,7 @@
 }
 
 .history-chart-placeholder {
-  height: var(--history-chart-height, 180px);
+  height: var(--history-chart-height, 11.25rem);
   display: flex;
   align-items: center;
   justify-content: center;

@@ -23,9 +23,9 @@
   border: 1px solid rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(30px) saturate(120%);
   -webkit-backdrop-filter: blur(30px) saturate(120%);
-  min-width: 340px;
+  min-width: 21.25rem;
   max-width: 95vw;
-  width: 400px;
+  width: 25rem;
   padding: 2.2rem 0 1.5rem 0;
   position: relative;
   opacity: 0;
@@ -40,18 +40,18 @@
   .auth-modal-glass {
     min-width: unset;
     width: 90vw;
-    max-width: 420px;
+    max-width: 26.25rem;
     margin: 0 5vw;
     padding: 1.2rem 0 1.2rem 0;
   }
   .auth-modal-form {
-    max-width: 320px;
+    max-width: 20rem;
     min-width: 0;
     padding: 0;
   }
 
   .auth-modal-form > * {
-    max-width: 320px;
+    max-width: 20rem;
   }
 }
 .auth-modal-glass.open {
@@ -127,7 +127,7 @@
 
 .auth-modal-form {
   width: 100%;
-  max-width: 320px;
+  max-width: 20rem;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -141,18 +141,18 @@
 
 .auth-modal-form > * {
   width: 100%;
-  max-width: 320px;
+  max-width: 20rem;
 }
 
 @media (max-width: 700px) {
   .auth-modal-form {
-    max-width: 320px;
+    max-width: 20rem;
     min-width: 0;
     padding: 0;
   }
 
   .auth-modal-form > * {
-    max-width: 320px;
+    max-width: 20rem;
   }
 }
 
@@ -242,7 +242,7 @@
 }
 
 .auth-modal-divider {
-  height: 1px;
+  height: 0.0625rem;
   background: var(--color-glass-border);
   margin: 1.2rem 0 0.7rem 0;
   border-radius: 1px;
@@ -305,7 +305,7 @@
   width: 100%;
   overflow: hidden;
   position: relative;
-  min-height: 320px;
+  min-height: 20rem;
   display: flex;
   justify-content: center;
   align-items: stretch;
@@ -379,7 +379,7 @@
 
 .auth-modal-forgot-content {
   width: 100%;
-  max-width: 340px;
+  max-width: 21.25rem;
   padding: 0 2.2rem;
   box-sizing: border-box;
 }
@@ -404,14 +404,14 @@
   .auth-modal-content-inner.login .auth-modal-form,
   .auth-modal-content-inner.signup .auth-modal-form {
     width: 100%;
-    max-width: 320px;
+    max-width: 20rem;
     min-width: 100%;
     margin: 0 auto;
   }
 
   .auth-modal-content-inner.login .auth-modal-form > *,
   .auth-modal-content-inner.signup .auth-modal-form > * {
-    max-width: 320px;
+    max-width: 20rem;
   }
 
   .auth-modal-content-inner.login .auth-modal-form:nth-child(2),

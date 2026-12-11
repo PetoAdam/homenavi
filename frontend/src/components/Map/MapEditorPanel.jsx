@@ -93,12 +93,12 @@ export default function MapEditorPanel({
                     title="Delete this room"
                   />
                 </div>
-                <div className="muted" style={{ marginTop: 4 }}>
+                <div className="muted" style={{ marginTop: '0.25rem' }}>
                   Tip: click a wall segment to edit its length.
                 </div>
 
                 {Number.isFinite(activeVertexIndex) ? (
-                  <div className="map-room-row" style={{ marginTop: 8 }}>
+                  <div className="map-room-row" style={{ marginTop: '0.5rem' }}>
                     <GlassPill
                       text="Delete corner"
                       tone="danger"
@@ -116,7 +116,7 @@ export default function MapEditorPanel({
 
           <div className="map-panel-section">
             <div className="muted" style={{ fontWeight: 700 }}>Drawing</div>
-            <div className="actions compact" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <div className="actions compact" style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
               <Button
                 variant={mode === 'draw' ? 'secondary' : 'primary'}
                 type="button"
@@ -137,9 +137,9 @@ export default function MapEditorPanel({
                   value={String(draft.name || '')}
                   onChange={(e) => setDraft(prev => (prev ? { ...prev, name: e.target.value } : prev))}
                   placeholder="New room name"
-                  style={{ marginTop: 8 }}
+                  style={{ marginTop: '0.5rem' }}
                 />
-                <div className="muted" style={{ marginTop: 6 }}>
+                <div className="muted" style={{ marginTop: '0.375rem' }}>
                   Click to add corners. Click the first point to close. Right click to undo.
                 </div>
               </>
@@ -148,7 +148,7 @@ export default function MapEditorPanel({
 
           <div className="map-panel-section">
             <div className="muted" style={{ fontWeight: 700 }}>Snapping</div>
-            <div className="map-chip-row" style={{ gap: 8 }}>
+            <div className="map-chip-row" style={{ gap: '0.5rem' }}>
               <HoverDescription title="Vertices" description="Snap to existing corners.">
                 <button
                   type="button"
@@ -246,7 +246,7 @@ export default function MapEditorPanel({
           ) : null}
 
           {selectedDeviceId ? (
-            <div className="hn-canvas-hint map-connect-hint" style={{ position: 'relative', left: 0, bottom: 0, marginTop: 6 }}>
+            <div className="hn-canvas-hint map-connect-hint" style={{ position: 'relative', left: 0, bottom: 0, marginTop: '0.375rem' }}>
               Tap a room to place the selected device.
             </div>
           ) : null}

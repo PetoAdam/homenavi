@@ -23,6 +23,7 @@ import {
   mergeWidgetCatalogData,
   parseDashboardDoc,
   shouldPersistDashboardCache,
+  widgetCatalogQueryOptions,
 } from './useDashboard';
 import { queryKeys } from '../state/queryKeys';
 
@@ -76,13 +77,14 @@ describe('widget catalog helpers', () => {
     ]);
   });
 
-  it('falls back to the local catalog when the backend catalog is unavailable', async () => {
+  it('reports catalog failures so the query can retry', async () => {
     getWidgetCatalog.mockResolvedValue({ success: false, error: 'nope' });
 
-    await expect(fetchWidgetCatalogData('token')).resolves.toEqual([
-      { id: 'local.weather', label: 'Weather' },
-      { id: 'local.map', label: 'Map' },
-    ]);
+    await expect(fetchWidgetCatalogData('token')).rejects.toThrow('nope');
+    const options = widgetCatalogQueryOptions('token');
+    expect(options.refetchInterval({ state: { status: 'error' } })).toBe(30000);
+    expect(options.refetchInterval({ state: { status: 'success' } })).toBe(false);
+    expect(options.refetchOnWindowFocus).toBe(true);
   });
 });
 

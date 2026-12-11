@@ -54,7 +54,7 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 10px;
+  gap: 0.625rem;
   height: 100%;
   min-height: 0;
 }
@@ -64,7 +64,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 20px;
+  gap: 1.25rem;
   padding: 0.5rem 0;
 }
 
@@ -93,7 +93,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 0.75rem;
 }
 
 .weather-widget__desc {
@@ -112,7 +112,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 0.375rem;
   font-size: 0.85rem;
   color: var(--color-secondary-light);
 }
@@ -126,9 +126,9 @@
 .weather-widget__forecast-section {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.5rem;
   margin-top: auto;
-  padding-top: 10px;
+  padding-top: 0.625rem;
   border-top: 1px solid var(--color-glass-border-xlight);
 }
 
@@ -142,11 +142,11 @@
 .weather-widget__tabs {
   display: flex;
   justify-content: center;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .weather-widget__tabs button {
-  padding: 6px 18px;
+  padding: 0.375rem 1.125rem;
   font-size: 0.8rem;
   font-weight: 500;
   color: var(--color-secondary-light);
@@ -183,8 +183,8 @@
   display: flex;
   flex-wrap: nowrap;
   justify-content: flex-start;
-  gap: 8px;
-  padding: 4px 0;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
   overflow-x: auto;
   scroll-behavior: smooth;
   cursor: grab;
@@ -204,8 +204,8 @@
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  width: 28px;
-  height: 28px;
+  width: 1.75rem;
+  height: 1.75rem;
   border-radius: 10px;
   background: var(--color-glass-bg-light);
   border: 1px solid var(--color-glass-border-xlight);
@@ -241,9 +241,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  width: 56px;
-  padding: 10px 10px;
+  gap: 0.375rem;
+  width: 3.5rem;
+  padding: 0.625rem 0.625rem;
   background: var(--color-glass-bg-light);
   border: 1px solid var(--color-glass-border-xlight);
   border-radius: 12px;
@@ -281,7 +281,7 @@
   align-items: center;
   justify-content: center;
   text-align: center;
-  gap: 8px;
+  gap: 0.5rem;
   height: 100%;
   min-height: 0;
 }
@@ -295,12 +295,12 @@
 .weather-widget__empty-subtitle {
   font-size: 0.85rem;
   color: var(--color-secondary-light);
-  max-width: 280px;
+  max-width: 17.5rem;
 }
 
 .weather-widget__empty-btn {
-  margin-top: 4px;
-  padding: 8px 14px;
+  margin-top: 0.25rem;
+  padding: 0.5rem 0.875rem;
   border-radius: 12px;
   border: 1px solid var(--color-glass-border-light);
   background: var(--color-glass-bg-light);

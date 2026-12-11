@@ -45,11 +45,11 @@
 }
 
 .group-tile-card .dcr-layout-cards {
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr));
 }
 
 .group-tile-card .dcr-layout-cards .dcr-control {
-  min-height: 88px;
+  min-height: 5.5rem;
 }
 
 .group-tile-controls-feedback {
@@ -74,7 +74,7 @@
 }
 
 .groups-editor-modal {
-  width: min(980px, 94vw);
+  width: min(61.25rem, 94vw);
 }
 
 .groups-editor-shell {
@@ -122,12 +122,12 @@
 }
 
 .groups-member-search .hn-searchbar__clear {
-  width: 24px;
-  height: 24px;
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
 .groups-member-picker {
-  max-height: 320px;
+  max-height: 20rem;
   overflow: auto;
   border-radius: 1rem;
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -214,7 +214,7 @@
 }
 
 .groups-detail-grid {
-  grid-template-columns: minmax(320px, 410px) 1fr;
+  grid-template-columns: minmax(20rem, 25.625rem) 1fr;
 }
 
 .groups-detail-header-pills {
@@ -399,7 +399,7 @@
 
 .groups-detail-members-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(17.5rem, 1fr));
   gap: 1rem;
 }
 

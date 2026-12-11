@@ -80,7 +80,7 @@ export function shouldPersistDashboardCache({ queryEnabled, dashboard, pendingDo
 export async function fetchWidgetCatalogData(accessToken) {
   const response = await getWidgetCatalog(accessToken);
   if (!response?.success) {
-    return listLocalWidgetCatalog();
+    throw new Error(response?.error || 'Failed to load widget catalog');
   }
   return mergeWidgetCatalogData(response.data);
 }
@@ -107,6 +107,8 @@ export function widgetCatalogQueryOptions(accessToken, { enabled = true, initial
     queryFn: async () => fetchWidgetCatalogData(accessToken),
     enabled,
     staleTime: DASHBOARD_CACHE_TTL_MS,
+    refetchInterval: (query) => query.state.status === 'error' ? DASHBOARD_CACHE_TTL_MS : false,
+    refetchOnWindowFocus: true,
     initialData,
     initialDataUpdatedAt: typeof initialData !== 'undefined' ? 0 : undefined,
   };

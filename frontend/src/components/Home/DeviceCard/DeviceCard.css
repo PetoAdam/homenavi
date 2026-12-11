@@ -1,4 +1,4 @@
-.device-card { min-height: 240px; max-height: 280px; }
+.device-card { min-height: 15rem; max-height: 17.5rem; }
 
 /* Glassy button for DeviceCard and other controls */
 .glass-btn {
@@ -53,8 +53,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 48px;
-  width: 48px;
+  height: 3rem;
+  width: 3rem;
   background: var(--color-glass-bg-light);
   border-radius: 1.1rem;
   box-shadow: 0 2px 8px 0 rgba(0,0,0,0.08);
@@ -104,9 +104,9 @@
   /* Remove width: 100% for natural centering */
 }
 .glass-switch {
-  height: 30px;
-  min-width: 40px;
-  max-width: 50px;
+  height: 1.875rem;
+  min-width: 2.5rem;
+  max-width: 3.125rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -115,9 +115,9 @@
 .devicecard-btn {
   padding: 0.4em 0.7em;
   font-size: 1.1em;
-  height: 33px;
-  min-width: 40px;
-  max-width: 50px;
+  height: 2.0625rem;
+  min-width: 2.5rem;
+  max-width: 3.125rem;
   display: flex;
   align-items: center;
   justify-content: center;

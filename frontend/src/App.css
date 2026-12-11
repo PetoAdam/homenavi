@@ -3,7 +3,16 @@
 
 html {
   box-sizing: border-box;
+  --homenavi-ui-scale: 90%;
+  font-size: var(--homenavi-ui-scale);
   height: 100%;
+  --sidebar-width: clamp(18rem, calc(18rem + 10vw - 160px), 30rem);
+  --sidebar-left: 1.5rem;
+  --sidebar-content-gap: 2rem;
+}
+
+.hn-integration-frame {
+  zoom: var(--homenavi-ui-scale);
 }
 
 *, *::before, *::after {

@@ -88,6 +88,22 @@ class SharedMqttConnection {
 
     this.subscriptions = new Map(); // filter -> { handlers:Set<fn>, ackListeners:Set<fn>, subscribed:boolean, subscribedAt:number }
     this.statusListeners = new Set();
+    this.hiddenAt = document.visibilityState === 'hidden' ? Date.now() : null;
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        this.hiddenAt = Date.now();
+      } else if (this.hiddenAt !== null) {
+        const hiddenFor = Date.now() - this.hiddenAt;
+        this.hiddenAt = null;
+        if (hiddenFor >= 5000 && this._hasActiveListeners()) this.reconnect('resume');
+      }
+    });
+    window.addEventListener('online', () => {
+      if (this._hasActiveListeners() && !this.isConnected()) this.reconnect('online');
+    });
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted && this._hasActiveListeners()) this.reconnect('pageshow');
+    });
   }
 
   _getOrCreateSubscriptionEntry(filter) {
@@ -159,6 +175,7 @@ class SharedMqttConnection {
     this.client = client;
 
     client.onConnectionLost = (response) => {
+      if (client !== this.client) return;
       this._resetSubscriptionState();
       this._emitStatus('disconnected', response);
       if (this._hasActiveListeners()) {
@@ -167,6 +184,7 @@ class SharedMqttConnection {
     };
 
     client.onMessageArrived = (message) => {
+      if (client !== this.client) return;
       if (!message || !message.destinationName) return;
       const topic = message.destinationName;
       const payloadString = typeof message.payloadString === 'string' ? message.payloadString : '';
@@ -215,12 +233,17 @@ class SharedMqttConnection {
         mqttVersion: 4,
         cleanSession: true,
         onSuccess: () => {
+          if (client !== this.client) {
+            try { client.disconnect(); } catch { /* already disconnected */ }
+            return;
+          }
           this.reconnectAttempt = 0;
           this._resetSubscriptionState();
           this._emitStatus('connected');
           this._ensureBrokerSubscriptions();
         },
         onFailure: (err) => {
+          if (client !== this.client) return;
           this._emitStatus('error', err);
           try {
             client.disconnect();
@@ -252,6 +275,7 @@ class SharedMqttConnection {
         client.subscribe(filter, {
           qos: 0,
           onSuccess: () => {
+            if (client !== this.client) return;
             const current = this.subscriptions.get(filter);
             if (!current) return;
             current.subscribed = true;
@@ -265,6 +289,7 @@ class SharedMqttConnection {
             }
           },
           onFailure: (err) => {
+            if (client !== this.client) return;
             const current = this.subscriptions.get(filter);
             if (current) {
               current.subscribed = false;

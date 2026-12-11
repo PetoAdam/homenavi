@@ -22,3 +22,35 @@ describe('App scrollbar styles', () => {
     }
   });
 });
+
+describe('App sizing', () => {
+  it('scales rem-based UI relative to the browser font preference', () => {
+    const style = document.createElement('style');
+    style.textContent = readFileSync('src/App.css', 'utf8');
+    document.head.appendChild(style);
+    try {
+      const rule = Array.from(style.sheet.cssRules).find((entry) => entry.selectorText === 'html');
+      expect(rule?.style.getPropertyValue('--homenavi-ui-scale')).toBe('90%');
+      expect(rule?.style.fontSize).toBe('var(--homenavi-ui-scale)');
+      expect(rule?.style.getPropertyValue('--sidebar-width').replace(/\s+/g, '')).toBe('clamp(18rem,calc(18rem+10vw-160px),30rem)');
+      expect(rule?.style.getPropertyValue('--sidebar-left')).toBe('1.5rem');
+      const iframeRule = Array.from(style.sheet.cssRules).find((entry) => entry.selectorText === '.hn-integration-frame');
+      expect(iframeRule?.style.getPropertyValue('zoom')).toBe('var(--homenavi-ui-scale)');
+    } finally {
+      style.remove();
+    }
+  });
+
+  it('limits the dashboard grid width on large displays', () => {
+    const style = document.createElement('style');
+    style.textContent = readFileSync('src/components/Home/Dashboard/Dashboard.css', 'utf8');
+    document.head.appendChild(style);
+    try {
+      const rule = Array.from(style.sheet.cssRules).find((entry) => entry.selectorText === '.dashboard__grid-container');
+      expect(rule?.style.width).toBe('100%');
+      expect(rule?.style.maxWidth).toBe('112rem');
+    } finally {
+      style.remove();
+    }
+  });
+});

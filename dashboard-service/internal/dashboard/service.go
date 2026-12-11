@@ -20,7 +20,7 @@ func NewService(repo Repository, catalogSource WidgetCatalogSource) *Service {
 	return &Service{repo: repo, catalogSource: catalogSource}
 }
 
-func (s *Service) Catalog(ctx context.Context, auth AuthContext) []WidgetType {
+func (s *Service) Catalog(ctx context.Context, auth AuthContext) ([]WidgetType, error) {
 	base := []WidgetType{
 		{ID: "homenavi.weather", DisplayName: "Weather", Description: "Local weather overview.", Icon: "sun", DefaultSize: "md", Verified: true, Source: "first_party"},
 		{ID: "homenavi.map", DisplayName: "Map", Description: "Rooms and placed devices.", Icon: "map", DefaultSize: "lg", Verified: true, Source: "first_party"},
@@ -83,11 +83,11 @@ func (s *Service) Catalog(ctx context.Context, auth AuthContext) []WidgetType {
 		merged = append(merged, widget)
 	}
 	if s.catalogSource == nil {
-		return merged
+		return merged, nil
 	}
 	widgets, err := s.catalogSource.Widgets(ctx, auth)
 	if err != nil {
-		return merged
+		return nil, err
 	}
 	for _, widget := range widgets {
 		if strings.TrimSpace(widget.ID) == "" {
@@ -99,7 +99,7 @@ func (s *Service) Catalog(ctx context.Context, auth AuthContext) []WidgetType {
 		byID[widget.ID] = struct{}{}
 		merged = append(merged, widget)
 	}
-	return merged
+	return merged, nil
 }
 
 func (s *Service) Weather(city string) WeatherResponse {

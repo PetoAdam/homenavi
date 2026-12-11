@@ -1,4 +1,4 @@
-.weather-card { min-height: 320px; max-height: 360px; }
+.weather-card { min-height: 20rem; max-height: 22.5rem; }
 
 .weather-cc-vertical {
   display: flex;
@@ -97,10 +97,10 @@
   box-shadow: none;
   color: var(--color-white);
   font-size: 1.6em;
-  width: 36px;
-  height: 36px;
-  min-width: 36px;
-  min-height: 36px;
+  width: 2.25rem;
+  height: 2.25rem;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -194,7 +194,7 @@
   flex-direction: column;
   align-items: center;
   gap: 0.2rem;
-  min-width: 56px;
+  min-width: 3.5rem;
 }
 .weather-cc-forecast-label {
   font-size: 0.95rem;
@@ -216,8 +216,8 @@
 .weather-cc-scroll-hint.right {
   position: absolute;
   top: 50%;
-  width: 28px;
-  height: 48px;
+  width: 1.75rem;
+  height: 3rem;
   pointer-events: none;
   z-index: 2;
   background: linear-gradient(to right, var(--color-bg) 60%, transparent 100%);

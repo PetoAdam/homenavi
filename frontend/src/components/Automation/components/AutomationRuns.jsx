@@ -64,10 +64,10 @@ export default function AutomationRuns({
               <table className="table automation-runs-table">
                 <thead>
                   <tr>
-                    <th style={{ width: 240 }}>Started</th>
-                    <th style={{ width: 240 }}>Finished</th>
-                    <th style={{ width: 110 }}>Duration</th>
-                    <th style={{ width: 120 }}>Status</th>
+                    <th style={{ width: '15rem' }}>Started</th>
+                    <th style={{ width: '15rem' }}>Finished</th>
+                    <th style={{ width: '6.875rem' }}>Duration</th>
+                    <th style={{ width: '7.5rem' }}>Status</th>
                     {hasErrorColumn && <th>Error</th>}
                   </tr>
                 </thead>

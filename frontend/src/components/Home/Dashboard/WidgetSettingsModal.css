@@ -26,7 +26,7 @@
   border: 1px solid rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(36px) saturate(120%);
   -webkit-backdrop-filter: blur(36px) saturate(120%);
-  width: 420px;
+  width: 26.25rem;
   max-width: 95vw;
   max-height: 85vh;
   display: flex;
@@ -71,7 +71,7 @@
 .widget-settings__header {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 0.875rem;
   padding: 1.8rem 2rem 1rem 2rem;
 }
 
@@ -79,8 +79,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
+  width: 3rem;
+  height: 3rem;
   background: var(--color-glass-bg-strong);
   border-radius: 14px;
   color: var(--color-primary);
@@ -91,7 +91,7 @@
 .widget-settings__header-text {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0.125rem;
 }
 
 .widget-settings__title {
@@ -199,19 +199,19 @@
   background-repeat: no-repeat;
   background-position: right 12px center;
   background-size: 20px;
-  padding-right: 40px;
+  padding-right: 2.5rem;
 }
 
 .widget-settings__checkboxes {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 0.625rem;
 }
 
 .widget-settings__checkbox {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
   padding: 0.6rem 1rem;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(60, 70, 90, 0.3);
@@ -226,8 +226,8 @@
 }
 
 .widget-settings__checkbox input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
+  width: 1.125rem;
+  height: 1.125rem;
   accent-color: var(--color-primary);
   cursor: pointer;
 }
@@ -249,13 +249,13 @@
 .widget-settings__chip-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .widget-settings__chip {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .widget-settings__chip-check {
@@ -265,13 +265,13 @@
 /* Toggle button row (Cards/List) */
 .widget-settings__toggle-row {
   display: flex;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .widget-settings__toggle-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 0.375rem;
   padding: 0.5rem 1rem;
   font-size: 0.85rem;
   font-weight: 500;
@@ -307,8 +307,8 @@
 .widget-settings__picker-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-bottom: 8px;
+  gap: 0.375rem;
+  margin-bottom: 0.5rem;
 }
 
 .widget-settings__picker-empty {
@@ -323,7 +323,7 @@
 .widget-settings__picker-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 0.625rem;
   padding: 0.6rem 0.8rem;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(60, 70, 90, 0.3);
@@ -339,7 +339,7 @@
 .widget-settings__picker-item-icon {
   color: var(--color-primary);
   font-size: 0.9rem;
-  width: 18px;
+  width: 1.125rem;
   text-align: center;
   flex-shrink: 0;
 }
@@ -355,8 +355,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 1.5rem;
+  height: 1.5rem;
   background: transparent;
   border: none;
   color: var(--color-secondary-light);
@@ -372,7 +372,7 @@
 }
 
 .widget-settings__picker-add {
-  margin-top: 4px;
+  margin-top: 0.25rem;
 }
 
 .widget-settings__picker-select {
@@ -386,14 +386,14 @@
   align-items: center;
   justify-content: space-between;
   padding: 1rem 2rem 1.5rem 2rem;
-  gap: 12px;
+  gap: 0.75rem;
 }
 
 .widget-settings__btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 0.5rem;
   padding: 0.75rem 1.5rem;
   font-size: 0.9rem;
   font-weight: 600;
@@ -427,7 +427,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 0.5rem;
   padding: 0.7rem 1rem;
   margin-bottom: 0.75rem;
   background: rgba(var(--color-primary-rgb), 0.15);
@@ -442,7 +442,7 @@
   border: none;
   color: var(--color-secondary-light);
   cursor: pointer;
-  padding: 4px;
+  padding: 0.25rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -455,7 +455,7 @@
 
 .widget-settings__location-search {
   display: flex;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .widget-settings__search-input-wrapper {
@@ -489,8 +489,8 @@
 
 .widget-settings__btn--geo {
   flex-shrink: 0;
-  width: 44px;
-  height: 44px;
+  width: 2.75rem;
+  height: 2.75rem;
   padding: 0;
   display: flex;
   align-items: center;
@@ -519,17 +519,17 @@
   top: 100%;
   left: 0;
   right: 0;
-  margin-top: 4px;
+  margin-top: 0.25rem;
   background: rgba(28, 34, 44, 0.98);
   border: 1.5px solid rgba(60, 70, 90, 0.5);
   border-radius: 0.9rem;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
-  max-height: 200px;
+  max-height: 12.5rem;
   overflow-y: auto;
   z-index: 100;
   list-style: none;
   padding: 0.5rem 0;
-  margin: 4px 0 0 0;
+  margin: 0.25rem 0 0 0;
 }
 
 .widget-settings__search-results li {
@@ -548,7 +548,7 @@
   transition: background 0.15s;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .widget-settings__search-results button:hover {
@@ -565,7 +565,7 @@
 @media (max-width: 700px) {
   .widget-settings-modal {
     width: 90vw;
-    max-width: 420px;
+    max-width: 26.25rem;
     margin: 0 5vw;
     max-height: 90vh;
   }

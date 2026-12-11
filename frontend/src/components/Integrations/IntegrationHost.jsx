@@ -134,10 +134,11 @@ export default function IntegrationHost() {
       ) : (
         <div className="integration-frame">
           <iframe
+            className="hn-integration-frame"
             title={integration.display_name || integration.id}
             src={iframeSrc}
             onLoad={onFrameLoad}
-            style={{ width: '100%', height: '100%', minHeight: 0, border: '0', borderRadius: '16px', background: 'transparent', overflow: 'auto' }}
+            style={{ width: '100%', height: '100%', minHeight: 0, border: '0', borderRadius: '1rem', background: 'transparent', overflow: 'auto' }}
             sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"
             referrerPolicy="no-referrer"
             scrolling="yes"

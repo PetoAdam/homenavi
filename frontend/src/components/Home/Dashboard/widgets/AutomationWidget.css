@@ -6,7 +6,7 @@
 }
 
 .automation-widget--empty {
-  min-height: 100px;
+  min-height: 6.25rem;
 }
 
 /* ─────────────────────────────────────────────────────────────────────
@@ -40,8 +40,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 56px;
-  height: 56px;
+  width: 3.5rem;
+  height: 3.5rem;
   background: linear-gradient(135deg, rgba(99, 102, 241, 0.25), rgba(99, 102, 241, 0.1));
   border: 1px solid rgba(99, 102, 241, 0.3);
   border-radius: 16px;
@@ -81,7 +81,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.6rem;
-  min-width: 120px;
+  min-width: 7.5rem;
 }
 
 .automation-widget__run-btn:hover:not(:disabled) {
@@ -127,7 +127,7 @@
   align-items: center;
   gap: 0.5rem;
   width: 100%;
-  max-width: 200px;
+  max-width: 12.5rem;
 }
 
 .automation-widget__progress {
@@ -176,7 +176,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  gap: 0.875rem;
   flex: 1;
   text-align: center;
   color: var(--color-secondary-light);

@@ -4,10 +4,12 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/rsa"
+	"errors"
 	"strings"
 	"testing"
 	"time"
 
+	apperrors "github.com/PetoAdam/homenavi/auth-service/internal/errors"
 	cacheinfra "github.com/PetoAdam/homenavi/auth-service/internal/infra/cache"
 	clientsinfra "github.com/PetoAdam/homenavi/auth-service/internal/infra/clients"
 	"github.com/PetoAdam/homenavi/shared/authx"
@@ -115,13 +117,35 @@ func (s *memoryRefreshStore) Close() error {
 
 type refreshTestUsers struct {
 	user *clientsinfra.User
+	err  error
 }
 
 func (u refreshTestUsers) GetUser(userID string) (*clientsinfra.User, error) {
+	if u.err != nil {
+		return nil, u.err
+	}
 	if u.user == nil || u.user.ID != userID {
 		return nil, cacheinfra.ErrNotFound
 	}
 	return u.user, nil
+}
+
+func TestRefreshSessionRetainsTokenWhenUserServiceUnavailable(t *testing.T) {
+	store := newMemoryRefreshStore()
+	service := newRefreshTestService(t, store)
+	user := &clientsinfra.User{ID: "user-1", Role: "resident"}
+	token, err := service.IssueRefreshToken(user.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = service.RefreshSession(token, refreshTestUsers{err: errors.New("unavailable")})
+	var appErr *apperrors.AppError
+	if !errors.As(err, &appErr) || appErr.Code != 503 {
+		t.Fatalf("expected retryable error, got %v", err)
+	}
+	if _, err := service.RefreshSession(token, refreshTestUsers{user: user}); err != nil {
+		t.Fatalf("refresh after recovery: %v", err)
+	}
 }
 
 func newRefreshTestService(t *testing.T, store *memoryRefreshStore) *Service {
@@ -161,6 +185,9 @@ func TestRefreshSessionRotatesHashedTokenAndRejectsReplay(t *testing.T) {
 	}
 	if tokens.RefreshToken == originalToken || tokens.AccessToken == "" {
 		t.Fatalf("expected a new refresh token and access token, got %#v", tokens)
+	}
+	if tokens.RefreshTokenTTL <= 59*time.Minute || tokens.RefreshTokenTTL > time.Hour {
+		t.Fatalf("expected remaining token lifetime, got %v", tokens.RefreshTokenTTL)
 	}
 	if _, err := service.ValidateRefreshToken(tokens.RefreshToken); err != nil {
 		t.Fatalf("validate rotated refresh token: %v", err)

@@ -11,6 +11,15 @@ function sidebarDeclarations(mediaQuery) {
 }
 
 describe('sidebar viewport spacing', () => {
+  it('uses the shared width for the permanent sidebar', () => {
+    const sidebar = css.nodes.find((node) => node.type === 'rule' && node.selector === '.sidebar');
+    const declarations = Object.fromEntries(sidebar.nodes.filter((node) => node.type === 'decl').map((node) => [node.prop, node.value]));
+    expect(declarations.width).toBe('var(--sidebar-width)');
+    expect(declarations['min-width']).toBe(declarations.width);
+    expect(declarations['max-width']).toBe(declarations.width);
+    expect(sidebarDeclarations('(min-width: 1399px)').left).toBe('var(--sidebar-left)');
+  });
+
   it('uses equal top and bottom gaps on desktop', () => {
     const sidebar = sidebarDeclarations('(min-width: 1399px)');
     const top = Number.parseFloat(sidebar.top);

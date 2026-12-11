@@ -12,14 +12,14 @@
   align-items: stretch;
   flex: 1;
   min-height: 0;
-  gap: 12px;
+  gap: 0.75rem;
 }
 
 /* Preview area - Centered and fills available space */
 .map-widget__preview {
   width: 100%;
   flex: 1;
-  min-height: 120px;
+  min-height: 7.5rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -48,7 +48,7 @@
 
 /* Room labels */
 .map-widget__room-label {
-  font-size: 10px;
+  font-size: 0.625rem;
   fill: var(--color-secondary-light);
   text-anchor: middle;
   pointer-events: none;
@@ -68,7 +68,7 @@
 
 /* Device labels */
 .map-widget__device-label {
-  font-size: 9px;
+  font-size: 0.5625rem;
   fill: var(--color-white);
   text-anchor: middle;
   pointer-events: none;
@@ -77,18 +77,18 @@
 
 .map-widget__device-state {
   fill: var(--color-secondary-light);
-  font-size: 8px;
+  font-size: 0.5rem;
 }
 
 .map-widget__device-favorite {
   fill: var(--color-secondary-light);
-  font-size: 8px;
+  font-size: 0.5rem;
 }
 
 /* Device tooltip hint */
 .map-widget__device-tooltip {
   position: absolute;
-  padding: 4px 8px;
+  padding: 0.25rem 0.5rem;
   background: var(--color-surface-overlay);
   border-radius: 6px;
   font-size: 0.75rem;
@@ -104,8 +104,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 24px;
+  gap: 0.5rem;
+  padding: 1.5rem;
   color: var(--color-secondary-light);
   font-size: 0.85rem;
 }

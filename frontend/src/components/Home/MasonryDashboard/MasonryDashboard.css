@@ -4,8 +4,8 @@
   padding: 0 0.5rem; /* small padding on both sides */
   max-width: 100%;   /* Prevent overflow */
   box-sizing: border-box;
-  margin-right: 10px;
-  margin-left: 10px;
+  margin-right: 0.625rem;
+  margin-left: 0.625rem;
 }
 @media (min-width: 500px) {
   .masonry-dashboard {

@@ -279,13 +279,20 @@ describe('device presentation components', () => {
     render(<DeviceControlRenderer input={{ type: 'color', label: 'Lamp color' }} value="#39AA79" onChange={() => {}} onCommit={commit} />);
     const trigger = container.querySelector('.hn-color-toggle');
     act(() => trigger.click());
-    const dialog = document.querySelector('dialog');
+    const dialog = document.querySelector('[role="dialog"]');
     expect(dialog.getAttribute('aria-labelledby')).toBeTruthy();
+    expect(dialog.closest('.base-modal-glass')).toBeTruthy();
     expect(document.body.style.overflow).toBe('hidden');
+    const close = dialog.querySelector('[aria-label="Close dialog"]');
+    const apply = dialog.querySelector('.hn-color-apply');
+    act(() => apply.focus());
+    act(() => apply.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })));
+    expect(document.activeElement).toBe(close);
+    act(() => close.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true })));
+    expect(document.activeElement).toBe(apply);
     act(() => dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
     expect(parentKeyHandler).not.toHaveBeenCalled();
-    act(() => dialog.dispatchEvent(new Event('cancel', { bubbles: true, cancelable: true })));
-    expect(document.querySelector('dialog')).toBeNull();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(document.body.style.overflow).toBe('');
     expect(document.activeElement).toBe(trigger);
     expect(commit).not.toHaveBeenCalled();
@@ -306,6 +313,19 @@ describe('device presentation components', () => {
     expect(change).toHaveBeenCalledWith('#336699');
     expect(commit).toHaveBeenCalledOnce();
     expect(commit).toHaveBeenCalledWith('#336699');
+  });
+
+  it('closes the color modal on backdrop without triggering the parent or committing', () => {
+    const commit = vi.fn();
+    const parentClick = vi.fn();
+    render(<div onClick={parentClick}><DeviceControlRenderer input={{ type: 'color', label: 'Lamp color' }} value="#39AA79" onChange={() => {}} onCommit={commit} /></div>);
+    act(() => container.querySelector('.hn-color-toggle').click());
+    parentClick.mockClear();
+    const backdrop = document.querySelector('.base-modal-backdrop');
+    act(() => backdrop.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })));
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(commit).not.toHaveBeenCalled();
+    expect(parentClick).not.toHaveBeenCalled();
   });
 
   it('represents a mixed checkbox without selecting either value', () => {

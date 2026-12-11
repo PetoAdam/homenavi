@@ -5,7 +5,7 @@
 }
 
 .widget-settings-modal.add-widget-modal {
-  width: 560px;
+  width: 35rem;
   max-width: 95vw;
 }
 
@@ -31,7 +31,7 @@
 }
 
 .add-widget-modal__empty {
-  padding: 32px;
+  padding: 2rem;
   text-align: center;
   color: var(--color-secondary-light);
   font-size: 0.9rem;
@@ -41,12 +41,12 @@
 .add-widget-modal__item {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
+  gap: 0.875rem;
+  padding: 0.875rem 1rem;
   background: var(--color-glass-bg-light);
   border: 1px solid var(--color-glass-border-xlight);
   border-radius: 14px;
-  margin-bottom: 10px;
+  margin-bottom: 0.625rem;
   transition: all 0.15s;
 }
 
@@ -59,8 +59,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 2.75rem;
+  height: 2.75rem;
   background: var(--color-glass-bg-strong);
   border-radius: 12px;
   color: var(--color-primary);
@@ -77,8 +77,8 @@
 }
 
 .add-widget-modal__item-icon-img {
-  width: 26px;
-  height: 26px;
+  width: 1.625rem;
+  height: 1.625rem;
   object-fit: contain;
 }
 
@@ -87,7 +87,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0.125rem;
 }
 
 .add-widget-modal__item-name {
@@ -112,9 +112,9 @@
 .add-widget-modal__verified {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  margin-top: 4px;
-  padding: 2px 8px;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+  padding: 0.125rem 0.5rem;
   font-size: 0.7rem;
   font-weight: 500;
   color: var(--color-success);
@@ -126,8 +126,8 @@
 .add-widget-modal__item-add {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 10px 16px;
+  gap: 0.375rem;
+  padding: 0.625rem 1rem;
   font-size: 0.85rem;
   font-weight: 500;
   color: var(--color-white);

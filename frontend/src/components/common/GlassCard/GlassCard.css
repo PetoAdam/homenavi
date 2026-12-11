@@ -6,7 +6,7 @@
   -webkit-backdrop-filter: blur(36px) saturate(120%);
   border: 1.2px solid var(--glass-card-border);
   transition: box-shadow 0.7s cubic-bezier(0.4, 0, 0.2, 1), border 0.7s, transform 0.6s cubic-bezier(0.4, 0, 0.2, 1), filter 0.6s;
-  min-width: clamp(180px, 30vw, 320px);
+  min-width: clamp(11.25rem, 30vw, 20rem);
   max-width: 100%; /* Prevent overflow in columns */
   width: 100%;
   font-weight: 700;

@@ -136,10 +136,25 @@ describe('Dashboard component', () => {
 
   afterEach(() => {
     document.body.innerHTML = '';
+    document.documentElement.style.fontSize = '';
     Object.defineProperty(globalThis, 'crypto', {
       value: originalCrypto,
       configurable: true,
     });
+  });
+
+  it('scales grid geometry with the root font size', () => {
+    document.documentElement.style.fontSize = '14.4px';
+    const view = renderIntoDom(<Dashboard />);
+    expect(gridProps.current.rowHeight).toBeCloseTo(50.4);
+    expect(gridProps.current.margin).toEqual([14.4, 14.4]);
+    expect(gridProps.current.containerPadding).toEqual([14.4, 14.4]);
+
+    document.documentElement.style.fontSize = '18px';
+    act(() => window.dispatchEvent(new Event('resize')));
+    expect(gridProps.current.rowHeight).toBe(63);
+    expect(gridProps.current.margin).toEqual([18, 18]);
+    view.unmount();
   });
 
   it('shows the first-time tutorial, supports dismissal persistence, and reopens edit mode without it later', async () => {

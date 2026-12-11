@@ -7,7 +7,7 @@
 }
 
 .loading-card {
-  max-width: 760px;
+  max-width: 47.5rem;
 }
 
 .loading-page--embedded {
@@ -35,7 +35,7 @@
   justify-content: center;
   gap: 0.85rem;
   padding: 1.1rem 0.75rem 1.25rem;
-  min-height: 180px;
+  min-height: 11.25rem;
 }
 
 .loading-page--embedded .loading-body {
@@ -45,8 +45,8 @@
 }
 
 .loading-spinner {
-  width: 34px;
-  height: 34px;
+  width: 2.125rem;
+  height: 2.125rem;
   border: 3px solid rgba(255,255,255,0.22);
   border-top-color: var(--color-primary);
   border-radius: 999px;
@@ -89,8 +89,8 @@
 
 .loading-map-skeleton {
   position: relative;
-  width: min(100%, 420px);
-  height: 170px;
+  width: min(100%, 26.25rem);
+  height: 10.625rem;
   border-radius: 22px;
   border: 1px solid color-mix(in srgb, var(--color-primary) 14%, var(--color-glass-border-xlight));
   background:
@@ -127,30 +127,30 @@
 }
 
 .loading-map-skeleton__room--primary {
-  left: 16px;
-  top: 18px;
+  left: 1rem;
+  top: 1.125rem;
   width: 46%;
   height: 42%;
 }
 
 .loading-map-skeleton__room--secondary {
-  right: 18px;
-  top: 28px;
+  right: 1.125rem;
+  top: 1.75rem;
   width: 34%;
   height: 34%;
 }
 
 .loading-map-skeleton__room--accent {
   left: 31%;
-  bottom: 18px;
+  bottom: 1.125rem;
   width: 40%;
   height: 30%;
 }
 
 .loading-map-skeleton__device {
   position: absolute;
-  width: 12px;
-  height: 12px;
+  width: 0.75rem;
+  height: 0.75rem;
   border-radius: 999px;
   box-shadow: 0 0 0 5px rgba(255,255,255,0.08), 0 6px 16px rgba(0,0,0,0.18);
 }
@@ -171,8 +171,8 @@
 }
 
 .loading-automation-skeleton {
-  width: min(100%, 520px);
-  min-height: 220px;
+  width: min(100%, 32.5rem);
+  min-height: 13.75rem;
   border-radius: 22px;
   border: 1px solid color-mix(in srgb, var(--color-primary) 14%, var(--color-glass-border-xlight));
   background:
@@ -193,54 +193,54 @@
 
 .loading-automation-skeleton__toolbar {
   position: absolute;
-  left: 16px;
-  top: 16px;
-  width: 180px;
-  height: 32px;
+  left: 1rem;
+  top: 1rem;
+  width: 11.25rem;
+  height: 2rem;
   border-radius: 12px;
 }
 
 .loading-automation-skeleton__node {
   position: absolute;
-  width: 132px;
-  height: 72px;
+  width: 8.25rem;
+  height: 4.5rem;
   border-radius: 18px;
 }
 
 .loading-automation-skeleton__node--one {
-  left: 32px;
-  top: 78px;
+  left: 2rem;
+  top: 4.875rem;
 }
 
 .loading-automation-skeleton__node--two {
-  left: 206px;
-  top: 54px;
+  left: 12.875rem;
+  top: 3.375rem;
 }
 
 .loading-automation-skeleton__node--three {
-  right: 34px;
-  bottom: 34px;
+  right: 2.125rem;
+  bottom: 2.125rem;
 }
 
 .loading-automation-skeleton__edge {
   position: absolute;
-  height: 2px;
+  height: 0.125rem;
   border-radius: 999px;
   background: linear-gradient(90deg, rgba(255,255,255,0.04), rgba(255,255,255,0.2), rgba(255,255,255,0.04));
   border: 0;
 }
 
 .loading-automation-skeleton__edge--one {
-  left: 150px;
-  top: 110px;
-  width: 112px;
+  left: 9.375rem;
+  top: 6.875rem;
+  width: 7rem;
   transform: rotate(-10deg);
 }
 
 .loading-automation-skeleton__edge--two {
-  left: 304px;
-  top: 122px;
-  width: 126px;
+  left: 19rem;
+  top: 7.625rem;
+  width: 7.875rem;
   transform: rotate(24deg);
 }
 

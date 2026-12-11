@@ -113,8 +113,7 @@ export default function App() {
             height: '100vh',
             boxSizing: 'border-box',
             overflowY: 'auto',
-            marginLeft: isPermanentSidebar ? 'calc(320px + 1.5rem)' : 0,
-            transition: 'margin-left 0.3s cubic-bezier(.4,2,.6,1)',
+            marginLeft: isPermanentSidebar ? 'calc(var(--sidebar-left) + var(--sidebar-width) + var(--sidebar-content-gap))' : 0,
           }}
         >
           <div className="hn-route-view" key={location.pathname}>

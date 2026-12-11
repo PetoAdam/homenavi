@@ -90,8 +90,9 @@ type LoginStartResult struct {
 }
 
 type TokenPair struct {
-	AccessToken  string
-	RefreshToken string
+	AccessToken     string
+	RefreshToken    string
+	RefreshTokenTTL time.Duration
 }
 
 type OAuthSession struct {
@@ -812,27 +813,54 @@ func (s *Service) FinishLoginWithRecoveryCode(userID, code string, users UserPro
 }
 
 func (s *Service) RefreshSession(refreshToken string, users UserProvider) (*TokenPair, error) {
-	record, rotatedRefreshToken, err := s.rotateRefreshToken(refreshToken)
+	record, err := s.loadRefreshTokenRecord(context.Background(), refreshTokenKey(refreshToken))
 	if err != nil {
+		if stdErrors.Is(err, cacheinfra.ErrNotFound) {
+			_, _, rotateErr := s.rotateRefreshToken(refreshToken)
+			if rotateErr != nil {
+				if appErr, ok := rotateErr.(*errors.AppError); ok {
+					return nil, appErr
+				}
+				return nil, errors.ServiceUnavailable("refresh session unavailable", rotateErr)
+			}
+			return nil, errors.Unauthorized("invalid or expired refresh token")
+		}
+		return nil, errors.ServiceUnavailable("refresh session unavailable", err)
+	}
+	ttlReadAt := time.Now()
+	refreshTTL, err := s.cacheStore.TTL(context.Background(), refreshTokenKey(refreshToken))
+	if err != nil {
+		return nil, errors.ServiceUnavailable("refresh session unavailable", err)
+	}
+	if refreshTTL <= 0 {
 		return nil, errors.Unauthorized("invalid or expired refresh token")
 	}
 
 	user, err := users.GetUser(record.UserID)
 	if err != nil {
-		_ = s.RevokeRefreshToken(rotatedRefreshToken)
-		return nil, errors.NotFound("user not found")
+		if appErr, ok := err.(*errors.AppError); ok && appErr.Code == 404 {
+			_ = s.RevokeRefreshToken(refreshToken)
+			return nil, errors.NotFound("user not found")
+		}
+		return nil, errors.ServiceUnavailable("user service unavailable", err)
 	}
 	if user.LockoutEnabled {
-		_ = s.RevokeRefreshToken(rotatedRefreshToken)
+		_ = s.RevokeRefreshToken(refreshToken)
 		return nil, errors.NewAppError(423, "account locked", nil).WithField("reason", ReasonAdminLock)
 	}
 
 	accessToken, err := s.issueAccessToken(user, record.SessionID)
 	if err != nil {
-		_ = s.RevokeRefreshToken(rotatedRefreshToken)
 		return nil, err
 	}
-	return &TokenPair{AccessToken: accessToken, RefreshToken: rotatedRefreshToken}, nil
+	_, rotatedRefreshToken, err := s.rotateRefreshToken(refreshToken)
+	if err != nil {
+		if appErr, ok := err.(*errors.AppError); ok {
+			return nil, appErr
+		}
+		return nil, errors.ServiceUnavailable("refresh session unavailable", err)
+	}
+	return &TokenPair{AccessToken: accessToken, RefreshToken: rotatedRefreshToken, RefreshTokenTTL: refreshTTL - time.Since(ttlReadAt)}, nil
 }
 
 func timedLockoutError(message, reason string, ttl int64) *errors.AppError {

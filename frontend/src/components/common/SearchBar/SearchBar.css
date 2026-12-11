@@ -1,5 +1,5 @@
 .hn-searchbar {
-  flex: 1 1 280px;
+  flex: 1 1 17.5rem;
   display: inline-flex;
   align-items: center;
   background: rgba(15, 21, 32, 0.82);
@@ -56,8 +56,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 1.75rem;
+  height: 1.75rem;
   border: none;
   background: rgba(34, 197, 94, 0.16);
   color: #bbf7d0;

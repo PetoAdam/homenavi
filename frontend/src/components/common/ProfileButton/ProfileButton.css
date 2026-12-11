@@ -35,8 +35,8 @@
   background: rgba(28,34,44,0.72); /* new dark glass */
   border: 2px solid rgba(60,70,90,0.32);
   border-radius: 50%;
-  width: 48px;
-  height: 48px;
+  width: 3rem;
+  height: 3rem;
   padding: 0;
   display: flex;
   align-items: center;
@@ -54,8 +54,8 @@
 }
 
 .profile-avatar-img {
-  width: 38px;
-  height: 38px;
+  width: 2.375rem;
+  height: 2.375rem;
   border-radius: 50%;
   object-fit: cover;
   background: #fff;
@@ -68,9 +68,9 @@
 
 .profile-popover {
   position: absolute;
-  top: 54px;
+  top: 3.375rem;
   right: 0;
-  min-width: 210px;
+  min-width: 13.125rem;
   background: rgba(28,34,44,0.92); /* new dark glass */
   border: 1.5px solid rgba(60,70,90,0.38);
   border-radius: 1.2rem;
@@ -104,8 +104,8 @@
   margin-bottom: 0.5rem;
 }
 .profile-menu-avatar {
-  width: 36px;
-  height: 36px;
+  width: 2.25rem;
+  height: 2.25rem;
   border-radius: 50%;
   object-fit: cover;
   background: #fff;
@@ -151,7 +151,7 @@
 }
 
 .profile-menu-divider {
-  height: 1px;
+  height: 0.0625rem;
   background: var(--color-glass-border);
   margin: 0.7rem 0;
   border-radius: 1px;
@@ -208,10 +208,10 @@
 
 .profile-toast {
   position: fixed;
-  top: 32px;
+  top: 2rem;
   left: 50%;
   transform: translateX(-50%) scale(0.98);
-  min-width: 240px;
+  min-width: 15rem;
   max-width: 90vw;
   background: #232b36;
   color: #fff;
@@ -235,7 +235,7 @@
 
 @media (max-width: 600px) {
   .profile-toast {
-    min-width: 160px;
+    min-width: 10rem;
     padding: 0.75rem 1.2rem;
     font-size: 0.98rem;
   }

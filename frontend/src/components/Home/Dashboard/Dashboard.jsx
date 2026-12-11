@@ -40,9 +40,12 @@ import 'react-resizable/css/styles.css';
 import './Dashboard.css';
 
 const DashboardGridLayout = WidthProvider(GridLayout);
-const ROW_HEIGHT = 56; // Fixed row height for consistent snapping
-const MARGIN = [16, 16];
 const DASHBOARD_TUTORIAL_DISMISSED_KEY = 'homenavi:dashboard:tutorial-dismissed:v1';
+
+function getRootFontSize() {
+  if (typeof window === 'undefined') return 16;
+  return Number.parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16;
+}
 
 export default function Dashboard() {
   const { user, accessToken, bootstrapping } = useAuth();
@@ -71,6 +74,8 @@ export default function Dashboard() {
   const draggingWidgetRef = useRef(null);
   const trashZoneRef = useRef(null);
   const [viewportWidth, setViewportWidth] = useState(() => (typeof window !== 'undefined' ? window.innerWidth : 1440));
+  const [rootFontSize, setRootFontSize] = useState(getRootFontSize);
+  const gridMargin = useMemo(() => [rootFontSize, rootFontSize], [rootFontSize]);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const [importSourceMode, setImportSourceMode] = useState('4');
@@ -88,7 +93,10 @@ export default function Dashboard() {
   const gridContainerRef = useRef(null);
 
   useEffect(() => {
-    const handleResize = () => setViewportWidth(window.innerWidth);
+    const handleResize = () => {
+      setViewportWidth(window.innerWidth);
+      setRootFontSize(getRootFontSize());
+    };
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
@@ -509,9 +517,9 @@ export default function Dashboard() {
           className="dashboard__grid"
           layout={activeLayout}
           cols={getColumnCount(currentBreakpoint)}
-          rowHeight={ROW_HEIGHT}
-          margin={MARGIN}
-          containerPadding={MARGIN}
+          rowHeight={3.5 * rootFontSize}
+          margin={gridMargin}
+          containerPadding={gridMargin}
           isDraggable={editMode}
           isResizable={editMode}
           onLayoutChange={handleLayoutChange}

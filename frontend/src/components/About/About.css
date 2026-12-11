@@ -57,7 +57,7 @@
 
 .about-hero-shell {
   display: grid;
-  grid-template-columns: minmax(0, 1.12fr) minmax(320px, 0.88fr);
+  grid-template-columns: minmax(0, 1.12fr) minmax(20rem, 0.88fr);
   gap: 1.15rem;
   align-items: start;
 }
@@ -77,8 +77,8 @@
 }
 
 .about-hero-mark {
-  width: 76px;
-  height: 76px;
+  width: 4.75rem;
+  height: 4.75rem;
   border-radius: 20px;
   display: flex;
   align-items: center;
@@ -103,8 +103,8 @@
 }
 
 .about-brand-image {
-  width: 62px;
-  height: 62px;
+  width: 3.875rem;
+  height: 3.875rem;
   display: block;
   object-fit: cover;
 }
@@ -171,7 +171,7 @@
   border-radius: 1.15rem;
   background: rgba(255,255,255,0.045);
   border: 1px solid rgba(255,255,255,0.08);
-  min-height: 84px;
+  min-height: 5.25rem;
 }
 
 .about-hero-metric--success {
@@ -465,8 +465,8 @@
   }
 
   .about-hero-mark {
-    width: 72px;
-    height: 72px;
+    width: 4.5rem;
+    height: 4.5rem;
   }
 
   .about-hero-copy,

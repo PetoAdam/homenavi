@@ -19,7 +19,14 @@ func SetSessionCookies(w http.ResponseWriter, r *http.Request, tokens *authdomai
 	}
 	secure := r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
 	setCookie(w, AccessTokenCookieName, tokens.AccessToken, 15*time.Minute, secure)
-	setCookie(w, RefreshTokenCookieName, tokens.RefreshToken, 7*24*time.Hour, secure)
+	refreshTTL := tokens.RefreshTokenTTL
+	if refreshTTL == 0 {
+		refreshTTL = 7 * 24 * time.Hour
+	}
+	if refreshTTL < time.Second {
+		refreshTTL = -time.Second
+	}
+	setCookie(w, RefreshTokenCookieName, tokens.RefreshToken, refreshTTL, secure)
 }
 
 func ClearSessionCookies(w http.ResponseWriter, r *http.Request) {

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { HexColorPicker } from 'react-colorful';
+import BaseModal from '../BaseModal/BaseModal';
 import { normalizeColorHex } from '../../../utils/colorHex';
 import './ColorPickerControl.css';
 
@@ -12,48 +12,65 @@ function ColorPickerDialog({ label, draft, value, pending, onDraftChange, onClos
   const color = valid ? normalizeColorHex(draft) : normalizeColorHex(value);
 
   useEffect(() => {
-    const dialog = dialogRef.current;
     const trigger = triggerRef.current;
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    if (typeof dialog?.showModal === 'function') dialog.showModal();
-    else dialog?.setAttribute('open', '');
-    return () => {
-      if (dialog?.open && typeof dialog.close === 'function') dialog.close();
-      document.body.style.overflow = overflow;
-      trigger?.focus();
-    };
+    dialogRef.current?.focus();
+    return () => trigger?.focus();
   }, [triggerRef]);
 
-  return createPortal(
-    <dialog
-      ref={dialogRef}
-      className="hn-color-dialog"
-      aria-labelledby={titleId}
-      onKeyDown={event => event.stopPropagation()}
-      onCancel={event => { event.preventDefault(); event.stopPropagation(); onClose(); }}
-      onClick={event => { event.stopPropagation(); if (event.target === event.currentTarget) onClose(); }}
-    >
-      <div className="hn-color-dialog-content">
-        <div className="hn-color-dialog-header">
-          <div><span className="hn-color-dialog-eyebrow">Choose color</span><h2 id={titleId}>{label}</h2></div>
-          <span className="hn-color-dialog-preview" style={{ backgroundColor: color }} />
-        </div>
-        <div className="hn-color-popover">
-          <HexColorPicker color={color} onChange={onDraftChange} />
-          <div className="hn-color-actions">
-            <label className="hn-color-input-label">Hex color
-              <input type="text" className="hn-color-input" value={draft} aria-invalid={!valid} onChange={event => onDraftChange(event.target.value)} />
-            </label>
-            <div className="hn-color-buttons">
-              <button type="button" className="hn-color-cancel" onClick={onClose}>Cancel</button>
-              <button type="button" className="hn-color-apply" onClick={onApply} disabled={pending || !valid}>Apply</button>
+  const handleKeyDown = (event) => {
+    event.stopPropagation();
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      onClose();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const focusable = Array.from(dialogRef.current.querySelectorAll('button:not(:disabled), input:not(:disabled), [tabindex]:not([tabindex="-1"])'));
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (!first) {
+      event.preventDefault();
+    } else if (event.shiftKey && (document.activeElement === first || document.activeElement === dialogRef.current)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
+
+  return (
+    <div onClick={event => event.stopPropagation()} onMouseDown={event => event.stopPropagation()}>
+      <BaseModal open onClose={onClose} dialogClassName="hn-color-dialog" showClose={false}>
+        <div
+          ref={dialogRef}
+          className="hn-color-dialog-content"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
+          tabIndex={-1}
+          onKeyDown={handleKeyDown}
+        >
+          <button type="button" className="auth-modal-close" aria-label="Close dialog" onClick={onClose}>×</button>
+          <div className="hn-color-dialog-header">
+            <div><span className="hn-color-dialog-eyebrow">Choose color</span><h2 id={titleId}>{label}</h2></div>
+            <span className="hn-color-dialog-preview" style={{ backgroundColor: color }} />
+          </div>
+          <div className="hn-color-popover">
+            <HexColorPicker color={color} onChange={onDraftChange} />
+            <div className="hn-color-actions">
+              <label className="hn-color-input-label">Hex color
+                <input type="text" className="hn-color-input" value={draft} aria-invalid={!valid} onChange={event => onDraftChange(event.target.value)} />
+              </label>
+              <div className="hn-color-buttons">
+                <button type="button" className="hn-color-cancel" onClick={onClose}>Cancel</button>
+                <button type="button" className="hn-color-apply" onClick={onApply} disabled={pending || !valid}>Apply</button>
+              </div>
             </div>
           </div>
         </div>
-      </div>
-    </dialog>,
-    document.body,
+      </BaseModal>
+    </div>
   );
 }
 

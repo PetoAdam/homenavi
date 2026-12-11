@@ -124,6 +124,7 @@ export default function IntegrationIFrameWidget({
       ) : (
         <iframe
           ref={frameRef}
+          className="hn-integration-frame"
           title={meta?.display_name || widgetType}
           src={src}
           onLoad={onFrameLoad}

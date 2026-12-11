@@ -65,8 +65,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
 }
 
 .automation-layout {
@@ -107,8 +107,8 @@
 
 .automation-overview-layout {
   display: grid;
-  grid-template-columns: minmax(240px, 320px) 1fr;
-  gap: 12px;
+  grid-template-columns: minmax(15rem, 20rem) 1fr;
+  gap: 0.75rem;
   align-items: start;
 }
 
@@ -141,16 +141,16 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 10px;
-  margin-bottom: 8px;
-  padding: 4px 2px 0;
+  gap: 0.625rem;
+  margin-bottom: 0.5rem;
+  padding: 0.25rem 0.125rem 0;
 }
 
 .automation-overview-list-meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 0.625rem;
 }
 
 .automation-overview-count-pill {
@@ -181,7 +181,7 @@
 .automation-overview-preview-column {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 0.75rem;
   min-width: 0;
 }
 
@@ -200,8 +200,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 10px;
+  gap: 0.75rem;
+  margin-bottom: 0.625rem;
 }
 
 .automation-overview-preview-meta {
@@ -259,13 +259,13 @@
 .automation-overview-edit {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .automation-overview-preview-body {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 0.625rem;
 }
 
 .automation-overview-next-section {
@@ -298,7 +298,7 @@
 }
 
 .automation-overview-empty {
-  padding: 18px 16px;
+  padding: 1.125rem 1rem;
   border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(0, 0, 0, 0.18);
@@ -320,35 +320,35 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
+  gap: 0.75rem;
+  padding: 0.625rem 0.75rem;
   background: rgba(28,34,44,0.68);
   border-radius: 1.5rem;
   box-shadow: 0 8px 32px 0 rgba(0,0,0,0.18);
   backdrop-filter: blur(32px) saturate(120%);
   -webkit-backdrop-filter: blur(32px) saturate(120%);
   border: 1.2px solid rgba(60,70,90,0.38);
-  margin-bottom: 12px;
+  margin-bottom: 0.75rem;
 }
 
 .automation-topbar-left {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 0.625rem;
   min-width: 0;
 }
 
 .automation-topbar-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 0.625rem;
   min-width: 0;
 }
 
 .automation-topbar-row-primary {
   width: auto;
   justify-content: flex-start;
-  gap: 12px;
+  gap: 0.75rem;
 }
 
 .automation-topbar-row-primary .automation-topbar-new,
@@ -358,9 +358,9 @@
 
 .automation-topbar-row-select {
   display: grid;
-  grid-template-columns: auto minmax(220px, 320px) auto auto;
+  grid-template-columns: auto minmax(13.75rem, 20rem) auto auto;
   align-items: center;
-  gap: 10px;
+  gap: 0.625rem;
 }
 
 .automation-topbar-row-select .automation-topbar-select-wrap {
@@ -382,12 +382,12 @@
 .automation-topbar-rename-actions {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 0.375rem;
 }
 
 .automation-topbar-rename-btn {
-  width: 34px;
-  height: 34px;
+  width: 2.125rem;
+  height: 2.125rem;
   border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.16);
   background: color-mix(in srgb, var(--color-surface-panel-alt) 84%, transparent);
@@ -411,7 +411,7 @@
 }
 
 .automation-topbar-rename-input {
-  padding-right: 12px;
+  padding-right: 0.75rem;
 }
 
 .automation-topbar-label {
@@ -422,7 +422,7 @@
 .automation-topbar-select {
   min-width: 0;
   width: 100%;
-  max-width: 320px;
+  max-width: 20rem;
   appearance: none;
   -webkit-appearance: none;
   font: inherit;
@@ -430,7 +430,7 @@
   border: 1px solid var(--color-glass-border-xlight);
   background: var(--color-surface-panel-alt);
   border-radius: 12px;
-  padding: 10px 38px 10px 12px;
+  padding: 0.625rem 2.375rem 0.625rem 0.75rem;
   cursor: pointer;
 }
 
@@ -442,16 +442,16 @@
 .automation-topbar-select-wrap {
   position: relative;
   min-width: 0;
-  flex: 0 0 260px;
-  width: 260px;
-  max-width: 260px;
+  flex: 0 0 16.25rem;
+  width: 16.25rem;
+  max-width: 16.25rem;
   border-radius: 12px;
 }
 
 .automation-topbar-select-icon {
   position: absolute;
   top: 50%;
-  right: 12px;
+  right: 0.75rem;
   transform: translateY(-50%);
   color: rgba(255, 255, 255, 0.68);
   pointer-events: none;
@@ -467,15 +467,15 @@
 
   .automation-topbar {
     grid-template-columns: 1fr;
-    gap: 10px;
-    padding: 10px;
+    gap: 0.625rem;
+    padding: 0.625rem;
   }
 
   .automation-topbar-left {
     min-width: 0;
     flex-direction: column;
     align-items: stretch;
-    gap: 6px;
+    gap: 0.375rem;
   }
 
   .automation-topbar-row {
@@ -496,7 +496,7 @@
   .automation-topbar-row-select .automation-topbar-select-wrap {
     flex: 0 1 auto;
     width: 100%;
-    max-width: 180px;
+    max-width: 11.25rem;
   }
 
   .automation-topbar-row-select .automation-topbar-saved {
@@ -508,14 +508,14 @@
 
   .automation-topbar-row-primary {
     justify-content: flex-start;
-    gap: 10px;
+    gap: 0.625rem;
     align-items: center;
   }
 
   .automation-topbar-row-primary .automation-topbar-iconbtn {
-    width: 42px;
-    height: 42px;
-    min-width: 42px;
+    width: 2.625rem;
+    height: 2.625rem;
+    min-width: 2.625rem;
     padding: 0;
     border-radius: 12px;
     justify-content: center;
@@ -540,15 +540,15 @@
     flex-wrap: nowrap;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
-    gap: 8px;
+    gap: 0.5rem;
     align-items: center;
-    padding-bottom: 2px;
+    padding-bottom: 0.125rem;
     scrollbar-width: thin;
     scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
   }
 
   .automation-topbar-right::-webkit-scrollbar {
-    height: 4px;
+    height: 0.25rem;
   }
 
   .automation-topbar-right::-webkit-scrollbar-thumb {
@@ -558,16 +558,16 @@
 
   .automation-topbar-group {
     display: flex;
-    gap: 8px;
+    gap: 0.5rem;
     flex: 0 0 auto;
     align-items: center;
   }
 
   .automation-topbar-right .btn {
     flex: 0 0 auto;
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
+    width: 2.75rem;
+    height: 2.75rem;
+    min-width: 2.75rem;
     padding: 0;
     border-radius: 12px;
     justify-content: center;
@@ -586,7 +586,7 @@
   .automation-topbar-select-wrap {
     flex: 1 1 auto;
     width: 100%;
-    max-width: 180px;
+    max-width: 11.25rem;
   }
 }
 
@@ -598,15 +598,15 @@
 
 .automation-topbar-group {
   display: flex;
-  gap: 8px;
+  gap: 0.5rem;
   align-items: center;
 }
 
 .automation-topbar-status {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 8px;
+  gap: 0.5rem;
+  padding: 0.25rem 0.5rem;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: rgba(15, 21, 32, 0.42);
@@ -619,7 +619,7 @@
 }
 
 .automation-topbar-iconbtn {
-  padding: 8px;
+  padding: 0.5rem;
   border-radius: 12px;
   border: 1px solid transparent !important;
   background: transparent !important;
@@ -653,16 +653,16 @@
 }
 
 .automation-topbar .btn:hover .btn-label {
-  max-width: 160px;
+  max-width: 10rem;
   opacity: 1;
-  margin-left: 8px;
+  margin-left: 0.5rem;
 }
 
 .automation-topbar-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
+  gap: 0.625rem;
+  padding: 0.5rem 0.625rem;
   border-radius: 12px;
   border: 1px solid color-mix(in srgb, var(--color-primary) 16%, var(--color-glass-border-xlight));
   background: var(--color-surface-panel-alt);
@@ -676,34 +676,34 @@
 .automation-topbar-toggle-label {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0.125rem;
 }
 
 .btn-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  margin-right: 8px;
+  width: 1.125rem;
+  margin-right: 0.5rem;
 }
 
 .automation-editor-title {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0.125rem;
 }
 
 .automation-editor-actions {
   display: flex;
-  gap: 8px;
+  gap: 0.5rem;
   flex-wrap: wrap;
   justify-content: flex-end;
 }
 
 .automation-editor {
   display: grid;
-  grid-template-columns: 280px 1fr 320px;
-  gap: 12px;
+  grid-template-columns: 17.5rem 1fr 20rem;
+  gap: 0.75rem;
   align-items: stretch;
 }
 
@@ -713,7 +713,7 @@
 }
 
 .automation-page .automation-form .textarea {
-  min-height: 120px;
+  min-height: 7.5rem;
 }
 
 @media (max-width: 980px) {
@@ -730,13 +730,13 @@
 .automation-right {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 0.625rem;
   height: 100%;
   min-height: 0;
 }
 
 .automation-properties-card.glass-card {
-  padding: 12px;
+  padding: 0.75rem;
   border-radius: 14px;
   font-size: 1rem;
   font-weight: 600;
@@ -745,7 +745,7 @@
 }
 
 .automation-properties-card.glass-card .card-content {
-  gap: 10px;
+  gap: 0.625rem;
   min-height: 0;
 }
 
@@ -756,10 +756,10 @@
   backdrop-filter: blur(32px) saturate(120%);
   -webkit-backdrop-filter: blur(32px) saturate(120%);
   border: 1.2px solid rgba(60,70,90,0.38);
-  padding: 10px;
+  padding: 0.625rem;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 0.625rem;
   flex: 1 1 auto;
   min-height: 0;
 }
@@ -775,7 +775,7 @@
   border: 1px solid var(--color-glass-border-xlight);
   background: var(--color-surface-panel-alt);
   border-radius: 12px;
-  padding: 10px 12px;
+  padding: 0.625rem 0.75rem;
 }
 
 .automation-page .input:focus {
@@ -786,20 +786,20 @@
 .automation-workflow-name {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-bottom: 14px;
+  gap: 0.5rem;
+  margin-bottom: 0.875rem;
 }
 
 .automation-workflow-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 0.625rem;
   max-height: none;
   min-height: 0;
   flex: 1 1 auto;
   overflow: auto;
   overflow-x: visible;
-  padding: 6px 4px 4px 0;
+  padding: 0.375rem 0.25rem 0.25rem 0;
   scroll-behavior: smooth;
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
@@ -830,7 +830,7 @@
   flex: 0 0 auto;
   min-width: 0;
   border-radius: 14px;
-  min-height: 96px;
+  min-height: 6rem;
   padding: 0;
   border: 1px solid rgba(255, 255, 255, 0.16);
   background: linear-gradient(180deg, rgba(28, 38, 54, 0.82), rgba(19, 27, 39, 0.76));
@@ -847,9 +847,9 @@
 .automation-workflow-item.glass-card.drop-after::after {
   content: '';
   position: absolute;
-  left: 12px;
-  right: 12px;
-  height: 3px;
+  left: 0.75rem;
+  right: 0.75rem;
+  height: 0.1875rem;
   border-radius: 999px;
   background: color-mix(in srgb, var(--color-primary) 68%, #ffffff 32%);
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2), 0 0 14px color-mix(in srgb, var(--color-primary) 32%, transparent);
@@ -857,11 +857,11 @@
 }
 
 .automation-workflow-item.glass-card.drop-before::before {
-  top: -7px;
+  top: -0.4375rem;
 }
 
 .automation-workflow-item.glass-card.drop-after::after {
-  bottom: -7px;
+  bottom: -0.4375rem;
 }
 
 .automation-workflow-item.glass-card .card-content {
@@ -900,11 +900,11 @@
   color: rgba(255, 255, 255, 0.92);
   background: transparent;
   border: 0;
-  padding: 12px 0 12px 14px;
+  padding: 0.75rem 0 0.75rem 0.875rem;
   cursor: pointer;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.5rem;
   min-width: 0;
 }
 
@@ -914,7 +914,7 @@
   align-items: center;
   gap: 0.45rem;
   flex: 0 0 auto;
-  margin: 12px 12px 12px 0;
+  margin: 0.75rem 0.75rem 0.75rem 0;
 }
 
 .automation-workflow-reorder-btn,
@@ -968,13 +968,13 @@
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
-  padding: 12px 14px;
+  padding: 0.75rem 0.875rem;
   text-align: left;
   width: 100%;
   cursor: pointer;
   transition: border 0.2s ease, background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
   font-family: inherit;
-  min-height: 104px;
+  min-height: 6.5rem;
 }
 
 .automation-workflow-item--add:hover {
@@ -1014,7 +1014,7 @@
 
 .automation-workflow-item .name {
   font-weight: 700;
-  margin-bottom: 2px;
+  margin-bottom: 0.125rem;
   color: rgba(255, 255, 255, 0.92);
   font-size: 1rem;
   letter-spacing: 0.01em;
@@ -1026,7 +1026,7 @@
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: flex-start;
-  gap: 6px 10px;
+  gap: 0.375rem 0.625rem;
   font-size: 0.82rem;
 }
 
@@ -1051,7 +1051,7 @@
 }
 
 .automation-workflow-list .muted {
-  padding: 6px 2px 2px;
+  padding: 0.375rem 0.125rem 0.125rem;
 }
 
 @media (min-width: 981px) {
@@ -1060,7 +1060,7 @@
   }
 
   .automation-page.automation-page--overview-desktop {
-    height: calc(100vh - 86px);
+    height: calc(100vh - 5.375rem);
     overflow: hidden;
     padding-bottom: 1rem;
   }
@@ -1078,9 +1078,9 @@
     left: 0;
     top: 0;
     bottom: 0;
-    width: 320px;
-    min-width: 320px;
-    max-width: 320px;
+    width: 20rem;
+    min-width: 20rem;
+    max-width: 20rem;
   }
 
   .automation-overview-list.glass-card {
@@ -1090,13 +1090,13 @@
 
   .automation-overview-preview-column {
     position: absolute;
-    left: 332px;
+    left: 20.75rem;
     right: 0;
     top: 0;
     bottom: 0;
     min-height: 0;
     overflow: auto;
-    padding-right: 4px;
+    padding-right: 0.25rem;
     scrollbar-width: thin;
     scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
   }
@@ -1118,18 +1118,18 @@
 .automation-palette {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 0.625rem;
   flex: 1 1 auto;
   min-height: 0;
   max-height: none;
   overflow: auto;
-  padding-right: 4px;
+  padding-right: 0.25rem;
 }
 
 .automation-runs-footer {
   display: flex;
   justify-content: center;
-  margin-top: 10px;
+  margin-top: 0.625rem;
 }
 
 .automation-runs-view-more {
@@ -1138,7 +1138,7 @@
 }
 
 .automation-runs-runid {
-  margin-top: 2px;
+  margin-top: 0.125rem;
   font-size: 0.78rem;
   opacity: 0.7;
   letter-spacing: 0.02em;
@@ -1179,20 +1179,20 @@
 .automation-palette-group {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .automation-palette-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(9.375rem, 1fr));
+  gap: 0.625rem;
 }
 
 .automation-palette-item {
   border: 1px dashed var(--color-glass-border-xlight);
   background: var(--color-surface-panel-alt);
   border-radius: 12px;
-  padding: 10px;
+  padding: 0.625rem;
   cursor: grab;
   user-select: none;
   transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease;
@@ -1211,27 +1211,27 @@
 .automation-palette-item .label {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
   font-weight: 600;
-  margin-bottom: 2px;
+  margin-bottom: 0.125rem;
 }
 
 .palette-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
+  width: 1.125rem;
   opacity: 0.9;
 }
 
 .automation-center {
-  min-height: 420px;
+  min-height: 26.25rem;
 }
 
 .automation-canvas {
   position: relative;
-  min-height: 420px;
-  height: min(70vh, 720px);
+  min-height: 26.25rem;
+  height: min(70vh, 45rem);
   overflow: hidden;
   overscroll-behavior: contain;
   touch-action: none;
@@ -1242,7 +1242,7 @@
     flex-direction: row;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 8px;
+    gap: 0.5rem;
   }
 
   .automation-overview-preview-header > div:first-child {
@@ -1259,7 +1259,7 @@
     margin-left: auto;
     justify-content: flex-end;
     flex-wrap: nowrap;
-    gap: 8px;
+    gap: 0.5rem;
   }
 
   .automation-overview-preview-actions .btn {
@@ -1267,8 +1267,8 @@
   }
 
   .automation-overview-preview .automation-canvas {
-    height: clamp(300px, 50vh, 440px);
-    min-height: 300px;
+    height: clamp(18.75rem, 50vh, 27.5rem);
+    min-height: 18.75rem;
   }
 }
 
@@ -1286,14 +1286,14 @@
 
 .automation-canvas-controls {
   position: absolute;
-  right: 12px;
-  top: 12px;
+  right: 0.75rem;
+  top: 0.75rem;
   bottom: auto;
   z-index: 10;
 }
 
 .automation-canvas-controls .actions.compact {
-  gap: 6px;
+  gap: 0.375rem;
 }
 .automation-control-groups {
   display: inline-flex;
@@ -1306,13 +1306,13 @@
 .automation-control-group {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px;
+  gap: 0.375rem;
+  padding: 0.375rem;
 }
 .automation-control-btn {
-  width: 36px;
-  height: 36px;
-  min-width: 36px;
+  width: 2.25rem;
+  height: 2.25rem;
+  min-width: 2.25rem;
   padding: 0;
   border-radius: 10px;
   display: inline-flex;
@@ -1328,9 +1328,9 @@
 }
 
 .automation-canvas-controls .btn {
-  width: 36px;
-  height: 36px;
-  min-width: 36px;
+  width: 2.25rem;
+  height: 2.25rem;
+  min-width: 2.25rem;
   padding: 0;
   border-radius: 10px;
   display: inline-flex;
@@ -1339,7 +1339,7 @@
 }
 @media (max-width: 720px) {
   .automation-control-groups {
-    width: min(100%, 164px);
+    width: min(100%, 10.25rem);
   }
 
   .automation-control-group {
@@ -1358,14 +1358,14 @@
 }
 
 .automation-canvas-controls.editable {
-  top: 12px;
+  top: 0.75rem;
 }
 
 .automation-canvas-next-section {
   position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: 0.75rem;
   z-index: 9;
   display: flex;
   align-items: center;
@@ -1393,10 +1393,10 @@
 
 .automation-connect-hint {
   position: absolute;
-  left: 10px;
-  bottom: 10px;
+  left: 0.625rem;
+  bottom: 0.625rem;
   z-index: 10;
-  padding: 8px 10px;
+  padding: 0.5rem 0.625rem;
   border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(0, 0, 0, 0.18);
@@ -1456,7 +1456,7 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  padding: 10px 12px;
+  padding: 0.625rem 0.75rem;
   border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(0, 0, 0, 0.15);
@@ -1478,9 +1478,9 @@
 
 .automation-node-port {
   position: absolute;
-  top: 20px;
-  width: 18px;
-  height: 18px;
+  top: 1.25rem;
+  width: 1.125rem;
+  height: 1.125rem;
   border-radius: 999px;
   transform: translateY(-50%);
   border: 2px solid rgba(255, 255, 255, 0.55);
@@ -1490,11 +1490,11 @@
 }
 
 .automation-node-port.in {
-  left: -9px;
+  left: -0.5625rem;
 }
 
 .automation-node-port.out {
-  right: -9px;
+  right: -0.5625rem;
 }
 
 .automation-node-port:hover {
@@ -1538,7 +1538,7 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 6px;
+  gap: 0.375rem;
 }
 
 .automation-capability-row {
@@ -1551,7 +1551,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .automation-capability-remove {
@@ -1577,7 +1577,7 @@
 
 .automation-props-actions {
   display: flex;
-  gap: 8px;
+  gap: 0.5rem;
   flex-wrap: wrap;
   align-items: center;
 }
@@ -1599,7 +1599,7 @@
 }
 
 .automation-btn-mini .btn-label {
-  margin-left: 8px;
+  margin-left: 0.5rem;
   white-space: nowrap;
 }
 
@@ -1687,7 +1687,7 @@
   border: 0;
   background: transparent;
   color: inherit;
-  padding: 7px 10px;
+  padding: 0.4375rem 0.625rem;
   font-weight: 600;
   cursor: pointer;
   position: relative;
@@ -1728,7 +1728,7 @@
 
 .automation-slide-pane {
   width: 100%;
-  padding: 10px;
+  padding: 0.625rem;
 }
 
 .automation-segmented button.active {
@@ -1739,7 +1739,7 @@
   content: '';
   position: absolute;
   inset: 2px;
-  width: calc(50% - 2px);
+  width: calc(50% - 0.125rem);
   border-radius: 10px;
   transform: translateX(calc(var(--seg-pos, 0) * 100%));
   transition: transform 0.45s cubic-bezier(.4,2,.6,1);
@@ -1755,7 +1755,7 @@
 .automation-node-header-right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 0.625rem;
 }
 
 .automation-node-header-right .muted {
@@ -1768,8 +1768,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 1.75rem;
+  height: 1.75rem;
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.10);
   background: rgba(255, 255, 255, 0.04);
@@ -1790,8 +1790,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 10px 12px;
+  gap: 0.625rem;
+  padding: 0.625rem 0.75rem;
   cursor: grab;
   border-bottom: 1px solid var(--color-glass-border-xlight);
 }
@@ -1803,7 +1803,7 @@
 .automation-node-header .title {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
   color: var(--color-white);
   font-size: 0.96rem;
   font-weight: 700;
@@ -1814,12 +1814,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
+  width: 1.125rem;
   opacity: 0.9;
 }
 
 .automation-node-body {
-  padding: 10px 12px;
+  padding: 0.625rem 0.75rem;
   border-radius: 0 0 13px 13px;
   background: color-mix(in srgb, var(--color-surface-card) 54%, transparent);
   color: color-mix(in srgb, var(--color-white) 70%, transparent);
@@ -1831,7 +1831,7 @@
 .automation-props {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 0.625rem;
 }
 
 .automation-props .muted {
@@ -1843,15 +1843,15 @@
   border: 1px solid var(--color-glass-border-xlight);
   background: var(--color-surface-panel-soft);
   border-radius: 14px;
-  padding: 10px;
+  padding: 0.625rem;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 0.625rem;
 }
 
 .automation-settings-section {
   margin-top: 0.35rem;
-  padding: 12px;
+  padding: 0.75rem;
 }
 
 .automation-props-section-title {
@@ -1866,14 +1866,14 @@
   font-size: 0.8rem;
   font-weight: 500;
   line-height: 1.35;
-  margin-top: -4px;
+  margin-top: -0.25rem;
 }
 
 .automation-props-section-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 0.625rem;
 }
 
 .automation-props-section-title {
@@ -1892,20 +1892,20 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 0.625rem;
 }
 
 .automation-toggle-pill-group {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .automation-toggle-pill {
   border: 1px solid var(--color-glass-border-xlight);
   background: var(--color-surface-panel-alt);
   color: inherit;
-  padding: 8px 10px;
+  padding: 0.5rem 0.625rem;
   border-radius: 999px;
   cursor: pointer;
   font-weight: 600;
@@ -1929,14 +1929,14 @@
 .automation-chip-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .automation-chip {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
+  gap: 0.5rem;
+  padding: 0.375rem 0.625rem;
   border-radius: 999px;
   border: 1px solid var(--color-glass-border-xlight);
   background: var(--color-surface-panel-alt);
@@ -1979,21 +1979,21 @@
   border: 1px solid var(--color-glass-border-xlight);
   background: var(--color-surface-panel-alt);
   border-radius: 12px;
-  max-height: 260px;
+  max-height: 16.25rem;
   overflow: auto;
 }
 
 .automation-scrollbox input[type='checkbox'] {
-  width: 16px;
-  height: 16px;
+  width: 1rem;
+  height: 1rem;
 }
 
 .automation-user-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
+  gap: 0.625rem;
+  padding: 0.625rem 0.75rem;
 }
 
 .automation-user-row.disabled {
@@ -2009,7 +2009,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0.125rem;
 }
 
 .automation-user-row-title {
@@ -2030,7 +2030,7 @@
 
 .automation-user-row-actions {
   display: flex;
-  gap: 8px;
+  gap: 0.5rem;
   align-items: center;
 }
 
@@ -2046,17 +2046,17 @@
 
 .devices-fab {
   position: fixed;
-  right: 24px;
-  bottom: 24px;
+  right: 1.5rem;
+  bottom: 1.5rem;
   left: auto;
   z-index: 140;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 56px;
+  min-height: 3.5rem;
   padding: 0 1.1rem;
   gap: 0.6rem;
-  height: 56px;
+  height: 3.5rem;
   border-radius: 16px;
   border: none;
   background: var(--color-primary);
@@ -2107,10 +2107,10 @@
   }
 
   .devices-fab {
-    right: 16px;
-    bottom: 80px;
+    right: 1rem;
+    bottom: 5rem;
     padding: 0;
-    width: 56px;
+    width: 3.5rem;
   }
 
   .devices-fab-label {
@@ -2130,18 +2130,18 @@
   }
 
   .automation-runs-table tr {
-    padding: 10px 12px;
+    padding: 0.625rem 0.75rem;
     border-radius: 12px;
     border: 1px solid rgba(255, 255, 255, 0.12);
     background: var(--color-surface-panel-alt);
-    margin-bottom: 10px;
+    margin-bottom: 0.625rem;
   }
 
   .automation-runs-table td {
     display: flex;
     justify-content: space-between;
-    gap: 12px;
-    padding: 6px 0;
+    gap: 0.75rem;
+    padding: 0.375rem 0;
   }
 
   .automation-runs-table td::before {

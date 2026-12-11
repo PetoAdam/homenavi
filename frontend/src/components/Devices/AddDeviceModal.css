@@ -20,10 +20,10 @@
 }
 
 .auth-modal-glass.add-device-modal-glass {
-  width: min(980px, 94vw);
-  min-width: min(720px, 92vw);
-  min-height: 640px;
-  height: min(760px, 92vh);
+  width: min(61.25rem, 94vw);
+  min-width: min(45rem, 92vw);
+  min-height: 40rem;
+  height: min(47.5rem, 92vh);
   max-height: 92vh;
   overflow: hidden;
   padding: 2.1rem 2.05rem 2rem;
@@ -232,7 +232,7 @@
 .add-device-card-head > p {
   margin: 0;
   color: rgba(var(--color-white-rgb), 0.7);
-  max-width: 280px;
+  max-width: 17.5rem;
 }
 
 .add-device-field {
@@ -245,11 +245,11 @@
 }
 
 .add-device-basics-grid {
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(13.75rem, 1fr));
 }
 
 .add-device-advanced-grid {
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr));
 }
 
 .add-device-grid-span-2 {
@@ -302,7 +302,7 @@
 }
 
 .add-device-textarea {
-  min-height: 120px;
+  min-height: 7.5rem;
   resize: vertical;
 }
 
@@ -329,7 +329,7 @@
 
 .add-device-icon-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
   width: 100%;
   gap: 0.65rem;
 }
@@ -491,7 +491,7 @@
 
 .add-device-pairing-guided-steps {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
   gap: 0.45rem;
 }
 
@@ -719,7 +719,7 @@
 }
 
 .add-device-pairing-selector.cards {
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
 }
 
 .add-device-pairing-selector.list {
@@ -1077,7 +1077,7 @@
 
 .add-device-pairing-added-device-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(13.75rem, 1fr));
   gap: 0.65rem;
 }
 
@@ -1301,7 +1301,7 @@
   }
 
   .add-device-icon-grid {
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
   }
 }
 

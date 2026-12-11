@@ -192,7 +192,7 @@ function Users() {
                     <th>Role</th>
                     <th>Verified</th>
                     <th>Active</th>
-                    <th style={{width: 220}}>Actions</th>
+                    <th style={{width: '13.75rem'}}>Actions</th>
                   </tr>
                 </thead>
                 <tbody>

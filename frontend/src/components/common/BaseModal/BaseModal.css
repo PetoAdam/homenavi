@@ -1,5 +1,14 @@
 .auth-modal-backdrop.base-modal-backdrop {
+  position: fixed;
+  inset: 0;
   z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(18, 26, 38, 0.65);
+  opacity: 1;
+  pointer-events: auto;
+  touch-action: none;
 }
 
 .auth-modal-glass.base-modal-glass {

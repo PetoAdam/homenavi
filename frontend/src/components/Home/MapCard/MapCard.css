@@ -1,4 +1,4 @@
-.map-card { min-height: 300px; max-height: 360px; }
+.map-card { min-height: 18.75rem; max-height: 22.5rem; }
 
 .map-card-inner {
   width: 100%;
@@ -48,7 +48,7 @@
 .map-card-preview {
   flex: 1 1 auto;
   width: 100%;
-  min-height: 200px;
+  min-height: 12.5rem;
   border-radius: 1.2rem;
   overflow: hidden;
   display: flex;
@@ -83,7 +83,7 @@
 
 .map-card-device-name {
   fill: rgba(255, 255, 255, 0.92);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 650;
   paint-order: stroke;
   stroke: rgba(0, 0, 0, 0.5);
@@ -92,7 +92,7 @@
 
 .map-card-device-fav {
   fill: rgba(255, 255, 255, 0.88);
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 600;
   paint-order: stroke;
   stroke: rgba(0, 0, 0, 0.5);
@@ -116,8 +116,8 @@
 }
 
 .map-card-spinner {
-  width: 28px;
-  height: 28px;
+  width: 1.75rem;
+  height: 1.75rem;
   border: 3px solid rgba(255,255,255,0.18);
   border-top-color: var(--color-primary);
   border-radius: 999px;

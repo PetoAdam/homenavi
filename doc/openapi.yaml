@@ -665,7 +665,9 @@ paths:
     get:
       tags: [Gateway]
       operationId: getWidgetCatalog
-      responses: { '200': { $ref: '#/components/responses/JSONSuccess' } }
+      responses:
+        '200': { $ref: '#/components/responses/JSONSuccess' }
+        '503': { description: Integration widget catalog temporarily unavailable; retry the request. }
   /api/widgets/weather:
     get:
       tags: [Gateway]

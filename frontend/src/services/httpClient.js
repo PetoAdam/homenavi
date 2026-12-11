@@ -13,15 +13,16 @@ let currentAccessToken = null;
 const COOKIE_SESSION = 'cookie-session';
 export function setAccessToken(token) { currentAccessToken = token; }
 
-// Flag to avoid infinite retry loops
-let isRefreshing = false;
-let refreshQueue = [];
+let refreshPromise = null;
 
-async function processQueue(error, token = null) {
-  refreshQueue.forEach(p => {
-    if (error) p.reject(error); else p.resolve(token);
-  });
-  refreshQueue = [];
+export function refreshSession() {
+  if (!refreshPromise) {
+    const refresh = () => axios.post('/api/auth/refresh', {}, { timeout: 15000 });
+    refreshPromise = (globalThis.navigator?.locks
+      ? navigator.locks.request('homenavi-session-refresh', refresh)
+      : refresh()).finally(() => { refreshPromise = null; });
+  }
+  return refreshPromise;
 }
 
 instance.interceptors.request.use(cfg => {
@@ -35,33 +36,18 @@ instance.interceptors.response.use(r => r, async (error) => {
   const { response, config } = error || {};
   if (!response) return Promise.reject(error);
   // Only attempt refresh on 401 and once per request
-  if (response.status === 401 && !config._retry) {
-    if (isRefreshing) {
-      return new Promise((resolve, reject) => {
-        refreshQueue.push({ resolve, reject });
-      }).then((newToken) => {
-        delete config.headers['Authorization'];
-        return instance(config);
-      });
-    }
+  if (response.status === 401 && config && !config._retry && currentAccessToken === COOKIE_SESSION && !config.url?.startsWith('/api/auth/login') && config.url !== '/api/auth/refresh') {
     config._retry = true;
-    isRefreshing = true;
     try {
-      await axios.post('/api/auth/refresh', {});
+      await refreshSession();
       if (currentAccessToken === COOKIE_SESSION) {
-        processQueue(null, COOKIE_SESSION);
         delete config.headers['Authorization'];
         return instance(config);
       }
-      processQueue(new Error('No access token in refresh response'));
       return Promise.reject(error);
     } catch (e) {
-      processQueue(e);
-      // Clear tokens on refresh failure
-      currentAccessToken = null;
+      if (e?.response?.status === 401) currentAccessToken = null;
       return Promise.reject(e);
-    } finally {
-      isRefreshing = false;
     }
   }
   return Promise.reject(error);

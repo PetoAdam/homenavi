@@ -92,11 +92,11 @@
 }
 
 .group-controls-widget .dcr-control {
-  min-height: 74px;
+  min-height: 4.625rem;
 }
 
 .group-controls-widget__empty {
-  min-height: 160px;
+  min-height: 10rem;
   display: grid;
   place-items: center;
   gap: 0.75rem;

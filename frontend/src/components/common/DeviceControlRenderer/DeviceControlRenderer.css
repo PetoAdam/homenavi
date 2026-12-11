@@ -17,7 +17,7 @@
 /* Cards layout - styled as individual cards */
 .dcr-layout-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(11.25rem, 1fr));
   gap: 0.65rem;
   align-content: center;
 }
@@ -28,7 +28,7 @@
   align-items: stretch;
   justify-content: space-between;
   gap: 0.55rem;
-  min-height: 92px;
+  min-height: 5.75rem;
   padding: 0.75rem 0.85rem;
 }
 
@@ -181,7 +181,7 @@
 .dcr-control-slider {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0.25rem;
   width: 100%;
 }
 
@@ -189,7 +189,7 @@
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 8px;
+  height: 0.5rem;
   border-radius: 4px;
   background: linear-gradient(
     to right,
@@ -208,8 +208,8 @@
 .dcr-control-range::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 18px;
-  height: 18px;
+  width: 1.125rem;
+  height: 1.125rem;
   border-radius: 50%;
   background: var(--color-primary);
   border: 2px solid var(--color-glass-border);
@@ -224,8 +224,8 @@
 .dcr-control-range:active::-webkit-slider-thumb { transform: scale(1.2); box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-primary) 20%, transparent); }
 
 .dcr-control-range::-moz-range-thumb {
-  width: 18px;
-  height: 18px;
+  width: 1.125rem;
+  height: 1.125rem;
   border-radius: 50%;
   background: var(--color-primary);
   border: 2px solid var(--color-glass-border);
@@ -240,7 +240,7 @@
   justify-content: space-between;
   font-size: 0.7rem;
   opacity: 0.5;
-  padding: 0 2px;
+  padding: 0 0.125rem;
 }
 
 /* ─────────────────────────────────────────────────────────────────────
@@ -248,14 +248,14 @@
    ───────────────────────────────────────────────────────────────────── */
 
 select.dcr-control-select {
-  padding: 6px 10px;
+  padding: 0.375rem 0.625rem;
   border-radius: 6px;
   background: var(--color-glass-bg-light);
   border: 1px solid var(--color-glass-border-xlight);
   color: var(--color-text);
   font-size: 0.85rem;
   cursor: pointer;
-  min-width: 100px;
+  min-width: 6.25rem;
 }
 
 select.dcr-control-select:focus {
@@ -265,7 +265,7 @@ select.dcr-control-select:focus {
 
 /* GlassSelect variant (used for enum/select controls in dark UI) */
 .dcr-control-select .glass-select__trigger {
-  padding: 6px 10px;
+  padding: 0.375rem 0.625rem;
   border-radius: 6px;
   font-size: 0.85rem;
 }
@@ -331,7 +331,7 @@ select.dcr-control-select:focus {
 .dcr-choices label:has(input:checked) { border-color: var(--color-primary); background: color-mix(in srgb, var(--color-primary) 15%, transparent); }
 .dcr-choices-segmented { gap: 0.2rem; }
 .dcr-choices-segmented label { position: relative; justify-content: center; }
-.dcr-choices-segmented input[type='radio'] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.dcr-choices-segmented input[type='radio'] { position: absolute; width: 0.0625rem; height: 0.0625rem; opacity: 0; }
 .dcr-choices-segmented label:has(input:focus-visible) { outline: 2px solid var(--color-primary); outline-offset: 3px; }
 .dcr-choices-radio { flex-direction: column; align-items: flex-start; gap: 0.1rem; }
 .dcr-choices-radio label { min-height: 2rem; padding: 0.25rem 0.1rem; border-color: transparent; background: transparent; }
@@ -359,15 +359,15 @@ select.dcr-control-select:focus {
 .dcr-color-summary {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 0.625rem;
   width: 100%;
 }
 
 .dcr-color-toggle {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
+  gap: 0.625rem;
+  padding: 0.5rem 0.75rem;
   border-radius: 8px;
   background: rgba(var(--color-glass-bg-rgb), 0.5);
   border: 1px solid rgba(var(--color-glass-border-rgb), 0.4);
@@ -383,37 +383,37 @@ select.dcr-control-select:focus {
 }
 
 .dcr-color-swatch {
-  width: 24px;
-  height: 24px;
+  width: 1.5rem;
+  height: 1.5rem;
   border-radius: 6px;
   border: 2px solid rgba(var(--color-glass-border-rgb), 0.5);
   flex-shrink: 0;
 }
 
 .dcr-color-popover {
-  margin-top: 12px;
-  padding: 12px;
+  margin-top: 0.75rem;
+  padding: 0.75rem;
   background: rgba(var(--color-glass-bg-rgb), 0.9);
   border-radius: 10px;
   border: 1px solid rgba(var(--color-glass-border-rgb), 0.4);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 0.75rem;
 }
 
 .dcr-color-popover .react-colorful {
   width: 100%;
-  height: 150px;
+  height: 9.375rem;
 }
 
 .dcr-color-actions {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .dcr-color-input {
-  padding: 6px 10px;
+  padding: 0.375rem 0.625rem;
   border-radius: 6px;
   background: rgba(var(--color-glass-bg-rgb), 0.5);
   border: 1px solid rgba(var(--color-glass-border-rgb), 0.4);
@@ -424,13 +424,13 @@ select.dcr-control-select:focus {
 
 .dcr-color-buttons {
   display: flex;
-  gap: 8px;
+  gap: 0.5rem;
   justify-content: flex-end;
 }
 
 .dcr-color-cancel,
 .dcr-color-apply {
-  padding: 6px 14px;
+  padding: 0.375rem 0.875rem;
   border-radius: 6px;
   font-size: 0.85rem;
   cursor: pointer;
@@ -457,7 +457,7 @@ select.dcr-control-select:focus {
    ───────────────────────────────────────────────────────────────────── */
 
 .dcr-controls-toggle {
-  padding: 8px 14px;
+  padding: 0.5rem 0.875rem;
   border-radius: 8px;
   background: rgba(var(--color-glass-bg-rgb), 0.3);
   border: 1px solid rgba(var(--color-glass-border-rgb), 0.2);

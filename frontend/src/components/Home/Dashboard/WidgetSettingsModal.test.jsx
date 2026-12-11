@@ -61,7 +61,10 @@ describe('integration widget device settings', () => {
     document.body.appendChild(container);
     root = createRoot(container);
     act(() => root.render(<IntegrationIFrameWidget widgetType="integration.connector.device" meta={{ entry_url: '/integrations/connector/widgets/connector-device/?test=1' }} settings={{ device_id: 'blind/2 & 3' }} />));
-    const src = new URL(container.querySelector('iframe').src);
+    const iframe = container.querySelector('iframe');
+    expect(iframe.classList.contains('hn-integration-frame')).toBe(true);
+    expect(iframe.closest('.glass-card')).toBeTruthy();
+    const src = new URL(iframe.src);
     expect(src.searchParams.get('test')).toBe('1');
     expect(src.searchParams.get('device_id')).toBe('blind/2 & 3');
   });

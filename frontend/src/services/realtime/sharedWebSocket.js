@@ -30,6 +30,22 @@ class SharedWebSocket {
 
     this.messageListeners = new Set();
     this.statusListeners = new Set();
+    this.hiddenAt = document.visibilityState === 'hidden' ? Date.now() : null;
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        this.hiddenAt = Date.now();
+      } else if (this.hiddenAt !== null) {
+        const hiddenFor = Date.now() - this.hiddenAt;
+        this.hiddenAt = null;
+        if (hiddenFor >= 5000 && this.messageListeners.size > 0) this.reconnect('resume');
+      }
+    });
+    window.addEventListener('online', () => {
+      if (this.messageListeners.size > 0 && this.ws?.readyState !== WebSocket.OPEN) this.reconnect('online');
+    });
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted && this.messageListeners.size > 0) this.reconnect('pageshow');
+    });
   }
 
   _emitStatus(next, detail) {
@@ -90,11 +106,13 @@ class SharedWebSocket {
     this.ws = ws;
 
     ws.onopen = () => {
+      if (ws !== this.ws) return;
       this.reconnectAttempt = 0;
       this._emitStatus('open');
     };
 
     ws.onmessage = (ev) => {
+      if (ws !== this.ws) return;
       for (const cb of this.messageListeners) {
         try {
           cb(ev);
@@ -105,6 +123,7 @@ class SharedWebSocket {
     };
 
     ws.onerror = (err) => {
+      if (ws !== this.ws) return;
       // Some browsers fire onerror with no useful info; onclose handles retry.
       this._emitStatus('error', err);
       try {
@@ -115,6 +134,7 @@ class SharedWebSocket {
     };
 
     ws.onclose = () => {
+      if (ws !== this.ws) return;
       this._emitStatus('closed');
       this.ws = null;
       this._scheduleReconnect();

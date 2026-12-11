@@ -53,15 +53,21 @@ func (f *fakeRepo) UpsertDefaultDashboard(_ context.Context, title string, doc a
 	return f.defaultDashboard, nil
 }
 
-type fakeCatalogSource struct{ widgets []WidgetType }
+type fakeCatalogSource struct {
+	widgets []WidgetType
+	err     error
+}
 
 func (f fakeCatalogSource) Widgets(context.Context, AuthContext) ([]WidgetType, error) {
-	return f.widgets, nil
+	return f.widgets, f.err
 }
 
 func TestCatalogMergesIntegrationWidgets(t *testing.T) {
 	svc := NewService(newFakeRepo(), fakeCatalogSource{widgets: []WidgetType{{ID: "integration.weather", DisplayName: "Integration Weather"}, {ID: "homenavi.weather", DisplayName: "Duplicate"}}})
-	catalog := svc.Catalog(context.Background(), AuthContext{})
+	catalog, err := svc.Catalog(context.Background(), AuthContext{})
+	if err != nil {
+		t.Fatalf("catalog: %v", err)
+	}
 	found := false
 	countBase := 0
 	for _, item := range catalog {
@@ -77,6 +83,14 @@ func TestCatalogMergesIntegrationWidgets(t *testing.T) {
 	}
 	if countBase != 1 {
 		t.Fatalf("expected deduped base widget, got %d", countBase)
+	}
+}
+
+func TestCatalogReturnsIntegrationSourceError(t *testing.T) {
+	sourceErr := errors.New("registry unavailable")
+	svc := NewService(newFakeRepo(), fakeCatalogSource{err: sourceErr})
+	if _, err := svc.Catalog(context.Background(), AuthContext{}); !errors.Is(err, sourceErr) {
+		t.Fatalf("expected source error, got %v", err)
 	}
 }
 

@@ -22,8 +22,8 @@ type fakeDashboardService struct {
 	err       error
 }
 
-func (f *fakeDashboardService) Catalog(context.Context, dashboard.AuthContext) []dashboard.WidgetType {
-	return f.catalog
+func (f *fakeDashboardService) Catalog(context.Context, dashboard.AuthContext) ([]dashboard.WidgetType, error) {
+	return f.catalog, f.err
 }
 func (f *fakeDashboardService) Weather(city string) dashboard.WeatherResponse {
 	if f.weather.City == "" {
@@ -50,6 +50,15 @@ func TestHandleCatalog(t *testing.T) {
 	h.HandleCatalog(rr, httptest.NewRequest(http.MethodGet, "/api/widgets/catalog", nil))
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d", rr.Code)
+	}
+}
+
+func TestHandleCatalogUnavailable(t *testing.T) {
+	h := NewHandler(&fakeDashboardService{err: dashboard.ErrConflict})
+	rr := httptest.NewRecorder()
+	h.HandleCatalog(rr, httptest.NewRequest(http.MethodGet, "/api/widgets/catalog", nil))
+	if rr.Code != http.StatusServiceUnavailable {
+		t.Fatalf("expected 503, got %d", rr.Code)
 	}
 }
 

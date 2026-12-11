@@ -12,7 +12,7 @@
   gap: 0.75rem;
   padding: 1rem;
   width: 100%;
-  max-width: 420px;
+  max-width: 26.25rem;
   text-align: left;
   transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
@@ -53,7 +53,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
-  min-height: 72px;
+  min-height: 4.5rem;
 }
 
 .integration-card-heading {
@@ -65,8 +65,8 @@
 }
 
 .integration-card-icon {
-  width: 58px;
-  height: 58px;
+  width: 3.625rem;
+  height: 3.625rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -122,7 +122,7 @@
 .integration-card-desc {
   font-size: 0.9rem;
   color: rgba(255, 255, 255, 0.7);
-  min-height: 48px;
+  min-height: 3rem;
 }
 
 .integration-card-meta {

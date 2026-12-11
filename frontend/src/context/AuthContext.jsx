@@ -99,16 +99,35 @@ export function AuthProvider({ children }) {
     }
 
     if (!accessToken) {
-      (async () => {
+      let cancelled = false;
+      let retryTimer;
+      let inFlight = false;
+      const bootstrap = async () => {
+        if (cancelled || inFlight) return;
+        inFlight = true;
         const res = await refreshToken();
+        inFlight = false;
+        if (cancelled) return;
         if (res.success) {
           setAccessToken(COOKIE_SESSION);
+        } else if (!res.status || res.status === 429 || res.status >= 500) {
+          retryTimer = window.setTimeout(bootstrap, 5000);
         } else {
           setAccessToken(null);
           setBootstrapping(false);
         }
-      })();
-      return;
+      };
+      const retryOnline = () => {
+        window.clearTimeout(retryTimer);
+        void bootstrap();
+      };
+      window.addEventListener('online', retryOnline);
+      void bootstrap();
+      return () => {
+        cancelled = true;
+        window.clearTimeout(retryTimer);
+        window.removeEventListener('online', retryOnline);
+      };
     }
 
     // No refresh to perform; we can consider auth initialized.
@@ -118,13 +137,35 @@ export function AuthProvider({ children }) {
   // Auto-refresh access token
   useEffect(() => {
     if (!accessToken) return;
-    const interval = setInterval(async () => {
+    let active = true;
+    let hiddenAt = document.visibilityState === 'hidden' ? Date.now() : null;
+    const refresh = async () => {
       const res = await refreshToken();
-      if (res.success) {
+      if (active && res.success) {
         setAccessToken(COOKIE_SESSION);
       }
-    }, 13 * 60 * 1000); // every 13 min
-    return () => clearInterval(interval);
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenAt = Date.now();
+      } else if (hiddenAt !== null) {
+        const hiddenFor = Date.now() - hiddenAt;
+        hiddenAt = null;
+        if (hiddenFor >= 5000) void refresh();
+      }
+    };
+    const onPageShow = (event) => {
+      if (event.persisted) void refresh();
+    };
+    const interval = setInterval(refresh, 13 * 60 * 1000); // every 13 min
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('pageshow', onPageShow);
+    return () => {
+      active = false;
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('pageshow', onPageShow);
+    };
   }, [accessToken]);
 
   const handleLogin = async (email, password) => {

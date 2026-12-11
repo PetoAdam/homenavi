@@ -1,4 +1,4 @@
-import http, { setAccessToken as setHttpAccessToken } from './httpClient';
+import http, { refreshSession, setAccessToken as setHttpAccessToken } from './httpClient';
 import { REASON_LOGIN_LOCKOUT, REASON_2FA_LOCKOUT, REASON_ADMIN_LOCK } from '../constants/lockoutReasons';
 
 const AUTH_BASE = '/api/auth';
@@ -55,9 +55,12 @@ export async function signup(firstName, lastName, userName, email, password) {
 }
 
 export async function refreshToken() {
-  const res = await http.post(`${AUTH_BASE}/refresh`, {});
-  if (!res.success) return { success: false, error: res.error };
-  return { success: true };
+  try {
+    await refreshSession();
+    return { success: true };
+  } catch (error) {
+    return { success: false, status: error?.response?.status, error: error?.response?.data?.error || error.message };
+  }
 }
 
 export async function logout() {

@@ -49,7 +49,7 @@
 .oauth-authorize-connection-icon { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border: 1px solid var(--color-primary); border-radius: 50%; background: rgba(28,34,44,.72); color: var(--color-white); }
 .oauth-authorize-connection-icon.client { border-color: var(--color-secondary-light); background: var(--color-secondary); color: var(--color-white); }
 .oauth-authorize-connection-link { position: relative; display: grid; place-items: center; width: 3.75rem; height: 2.6rem; }
-.oauth-authorize-connection-line { width: 100%; height: 1px; background: var(--color-primary); }
+.oauth-authorize-connection-line { width: 100%; height: 0.0625rem; background: var(--color-primary); }
 .oauth-authorize-connection-arrow { position: absolute; padding: .2rem; background: rgba(28,34,44,.9); color: var(--color-white); font-size: .72rem; }
 .oauth-authorize-consent-heading { text-align: center; }
 .oauth-authorize-eyebrow { color: var(--color-primary); font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
