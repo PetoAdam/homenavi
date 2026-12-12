@@ -41,14 +41,29 @@ describe('App sizing', () => {
     }
   });
 
-  it('limits the dashboard grid width on large displays', () => {
+  it('allows the dashboard grid to fill available width on large displays', () => {
     const style = document.createElement('style');
     style.textContent = readFileSync('src/components/Home/Dashboard/Dashboard.css', 'utf8');
     document.head.appendChild(style);
     try {
       const rule = Array.from(style.sheet.cssRules).find((entry) => entry.selectorText === '.dashboard__grid-container');
       expect(rule?.style.width).toBe('100%');
-      expect(rule?.style.maxWidth).toBe('112rem');
+      expect(rule?.style.maxWidth).toBe('');
+    } finally {
+      style.remove();
+    }
+  });
+
+  it('uses the actual iframe viewport width on single-column screens', () => {
+    const style = document.createElement('style');
+    style.textContent = readFileSync('src/App.css', 'utf8');
+    document.head.appendChild(style);
+    try {
+      const mobileRule = Array.from(style.sheet.cssRules)
+        .find((entry) => entry.media?.mediaText === '(max-width: 759px)');
+      const iframeRule = Array.from(mobileRule?.cssRules || [])
+        .find((entry) => entry.selectorText === '.hn-integration-frame');
+      expect(iframeRule?.style.getPropertyValue('zoom')).toBe('1');
     } finally {
       style.remove();
     }

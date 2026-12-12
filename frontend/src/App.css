@@ -15,6 +15,12 @@ html {
   zoom: var(--homenavi-ui-scale);
 }
 
+@media (max-width: 759px) {
+  .hn-integration-frame {
+    zoom: 1;
+  }
+}
+
 *, *::before, *::after {
   box-sizing: inherit;
 }
