@@ -42,6 +42,10 @@ type Routes struct {
 	HandleUploadProfilePicture  http.HandlerFunc
 	HandleGoogleOAuthLogin      http.HandlerFunc
 	HandleGoogleOAuthCallback   http.HandlerFunc
+	HandleMobileBootstrap       http.HandlerFunc
+	HandleMobileValidate        http.HandlerFunc
+	HandleMobileGoogleStart     http.HandlerFunc
+	HandleMobileGoogleExchange  http.HandlerFunc
 	HandleJWKS                  http.HandlerFunc
 	HandleAuthorizationMetadata http.HandlerFunc
 	HandleOAuthAuthorize        http.HandlerFunc
@@ -73,6 +77,9 @@ func NewRouter(routes Routes, promHandler http.Handler, tracer oteltrace.Tracer)
 	r.Get("/.well-known/oauth-authorization-server", orNotImplemented(routes.HandleAuthorizationMetadata))
 	r.Get("/.well-known/oauth-authorization-server/api/auth", orNotImplemented(routes.HandleAuthorizationMetadata))
 
+	r.Get("/api/mobile/bootstrap", orNotImplemented(routes.HandleMobileBootstrap))
+	r.Get("/api/mobile/validate", orNotImplemented(routes.HandleMobileValidate))
+
 	r.Route("/api/auth", func(r chi.Router) {
 		r.Use(browserSessionAuthorization)
 		r.Post("/signup", orNotImplemented(routes.HandleSignup))
@@ -103,6 +110,8 @@ func NewRouter(routes Routes, promHandler http.Handler, tracer oteltrace.Tracer)
 		r.Post("/profile/upload", orNotImplemented(routes.HandleUploadProfilePicture))
 		r.Get("/oauth/google/login", orNotImplemented(routes.HandleGoogleOAuthLogin))
 		r.Get("/oauth/google/callback", orNotImplemented(routes.HandleGoogleOAuthCallback))
+		r.Get("/oauth/google/mobile/start", orNotImplemented(routes.HandleMobileGoogleStart))
+		r.Post("/oauth/google/mobile/exchange", orNotImplemented(routes.HandleMobileGoogleExchange))
 		r.Get("/oauth/jwks.json", orNotImplemented(routes.HandleJWKS))
 		r.Get("/oauth/authorize", orNotImplemented(routes.HandleOAuthAuthorize))
 		r.Post("/oauth/authorize", orNotImplemented(routes.HandleOAuthAuthorize))

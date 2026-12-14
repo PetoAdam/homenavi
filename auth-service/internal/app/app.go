@@ -58,6 +58,7 @@ func New(cfg Config, logger *slog.Logger) (*App, error) {
 		OAuthMCPResource:             cfg.OAuthMCPResource,
 		MCPAuthorizationServerIssuer: cfg.MCPAuthorizationServerIssuer,
 		OAuthTrustedClients:          cfg.OAuthTrustedClients,
+		MobileRedirectURIs:           cfg.MobileRedirectURIs,
 	}, cacheStore)
 	userClient := clientsinfra.NewUserClient(clientsinfra.UserConfig{
 		BaseURL:    cfg.UserServiceURL,
@@ -86,6 +87,17 @@ func New(cfg Config, logger *slog.Logger) (*App, error) {
 	oauthAuthorizationHandler := oauthhandlers.NewAuthorizationHandler(authService)
 	oauthAuthorizationHandler.ConfigureBrowserLogin(authService, userClient, emailClient, cfg.OAuthAuthorizationUIURL)
 	oauthTokenHandler := oauthhandlers.NewTokenHandler(authService, userClient)
+	mobileHandler := oauthhandlers.NewMobileHandler(authService, userClient, oauthhandlers.MobileConfig{
+		InstallationID:       cfg.Mobile.InstallationID,
+		ServerName:           cfg.Mobile.ServerName,
+		Version:              cfg.Mobile.Version,
+		MinMobileAppVersion:  cfg.Mobile.MinMobileAppVersion,
+		PublicURL:            cfg.Mobile.PublicURL,
+		SignupEnabled:        cfg.Mobile.SignupEnabled,
+		PasswordResetEnabled: cfg.Mobile.PasswordResetEnabled,
+		LocalHTTPAllowed:     cfg.Mobile.LocalHTTPAllowed,
+		LocalDiscovery:       cfg.Mobile.LocalDiscovery,
+	})
 
 	shutdownObs, promHandler, tracer, err := sharedobs.SetupObservability("auth-service")
 	if err != nil {
@@ -129,6 +141,10 @@ func New(cfg Config, logger *slog.Logger) (*App, error) {
 			http.Redirect(w, r, authService.GetGoogleAuthURL(state), http.StatusTemporaryRedirect)
 		},
 		HandleGoogleOAuthCallback:   googleOAuthHandler.HandleOAuthGoogleCallback,
+		HandleMobileBootstrap:       mobileHandler.HandleBootstrap,
+		HandleMobileValidate:        mobileHandler.HandleValidate,
+		HandleMobileGoogleStart:     mobileHandler.HandleGoogleStart,
+		HandleMobileGoogleExchange:  mobileHandler.HandleGoogleExchange,
 		HandleJWKS:                  jwksHandler.HandleJWKS,
 		HandleAuthorizationMetadata: metadataHandler.HandleAuthorizationServerMetadata,
 		HandleOAuthAuthorize:        oauthAuthorizationHandler.HandleAuthorize,

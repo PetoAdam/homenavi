@@ -14,11 +14,18 @@ type fakeGoogleAuthService struct {
 	validateCalled       bool
 	exchangeCalled       bool
 	issueTokenPairCalled bool
+	mobileCodeCalled     bool
+	stateContext         authdomain.OAuthStateContext
 }
 
-func (f *fakeGoogleAuthService) ValidateOAuthState(state string) error {
+func (f *fakeGoogleAuthService) ConsumeOAuthState(state string) (authdomain.OAuthStateContext, error) {
 	f.validateCalled = true
-	return nil
+	return f.stateContext, nil
+}
+
+func (f *fakeGoogleAuthService) IssueMobileLoginCode(userID string, stateContext authdomain.OAuthStateContext) (string, error) {
+	f.mobileCodeCalled = true
+	return "mobile-code", nil
 }
 
 func (f *fakeGoogleAuthService) ExchangeGoogleOAuthCode(_ context.Context, code, redirectURI string) (*clientsinfra.GoogleUserInfo, error) {
@@ -73,5 +80,18 @@ func TestHandleOAuthGoogleCallback_BlocksLockedUser(t *testing.T) {
 	}
 	if authSvc.issueTokenPairCalled {
 		t.Fatalf("did not expect tokens to be issued for locked user")
+	}
+}
+
+func TestHandleOAuthGoogleCallback_MobileReturnsOneTimeCode(t *testing.T) {
+	authSvc := &fakeGoogleAuthService{stateContext: authdomain.OAuthStateContext{Mobile: true, RedirectURI: "homenavi://auth/callback", CodeChallenge: "challenge"}}
+	userSvc := &fakeGoogleUserService{userByEmail: &clientsinfra.User{ID: "u-1", Email: "user@example.com", GoogleID: "google-123"}}
+	rw := httptest.NewRecorder()
+	NewGoogleHandler(authSvc, userSvc).HandleOAuthGoogleCallback(rw, httptest.NewRequest(http.MethodGet, "/oauth/google/callback?code=abc&state=xyz", nil))
+	if loc := rw.Header().Get("Location"); loc != "homenavi://auth/callback?code=mobile-code" {
+		t.Fatalf("unexpected redirect location: %q", loc)
+	}
+	if !authSvc.mobileCodeCalled || authSvc.issueTokenPairCalled || len(rw.Result().Cookies()) != 0 {
+		t.Fatal("mobile callback must return a one-time code without browser session cookies")
 	}
 }

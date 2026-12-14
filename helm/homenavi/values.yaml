@@ -266,6 +266,14 @@ services:
       JWT_PRIVATE_KEY_PATH: /app/keys/jwt_private.pem
       TOTP_ENCRYPTION_KEY_PATH: /app/keys/totp_encryption.key
       LOG_LEVEL: info
+      HOMENAVI_PUBLIC_URL: ""
+      HOMENAVI_INSTALLATION_ID: ""
+      HOMENAVI_SERVER_NAME: HomeNavi
+      MOBILE_AUTH_REDIRECT_URIS: homenavi://auth/callback
+      MOBILE_SIGNUP_ENABLED: "false"
+      MOBILE_PASSWORD_RESET_ENABLED: "true"
+      MOBILE_LOCAL_HTTP_ALLOWED: "false"
+      MOBILE_LOCAL_DISCOVERY_ENABLED: "false"
     envFromSecrets: []
     dependsOn:
       - host: user-service

@@ -46,6 +46,21 @@ type Config struct {
 	MCPAuthorizationServerIssuer string
 	OAuthAuthorizationUIURL      string
 	OAuthTrustedClients          []authdomain.OAuthClient
+	MobileRedirectURIs           []string
+	Mobile                       MobileConfig
+}
+
+// MobileConfig holds public settings exposed to mobile clients before sign-in.
+type MobileConfig struct {
+	InstallationID       string
+	ServerName           string
+	Version              string
+	MinMobileAppVersion  string
+	PublicURL            string
+	SignupEnabled        bool
+	PasswordResetEnabled bool
+	LocalHTTPAllowed     bool
+	LocalDiscovery       bool
 }
 
 func LoadConfig() (Config, error) {
@@ -106,6 +121,19 @@ func LoadConfig() (Config, error) {
 		}
 	}
 
+	installationID := strings.TrimSpace(envx.String("HOMENAVI_INSTALLATION_ID", ""))
+	localDiscovery := envx.Bool("MOBILE_LOCAL_DISCOVERY_ENABLED", false)
+	if localDiscovery && installationID == "" {
+		return Config{}, fmt.Errorf("HOMENAVI_INSTALLATION_ID must be explicitly configured when local discovery is enabled")
+	}
+	if installationID == "" {
+		keyID, err := authx.KeyIDForRSAPublicKey(&privateKey.PublicKey)
+		if err != nil {
+			return Config{}, fmt.Errorf("derive installation ID: %w", err)
+		}
+		installationID = "key-" + keyID
+	}
+
 	return Config{
 		Port:                         envx.String("AUTH_SERVICE_PORT", "8000"),
 		Redis:                        redisConfig,
@@ -135,6 +163,18 @@ func LoadConfig() (Config, error) {
 		MCPAuthorizationServerIssuer: mcpAuthorizationServerIssuer,
 		OAuthAuthorizationUIURL:      oAuthAuthorizationUIURL,
 		OAuthTrustedClients:          oauthTrustedClients,
+		MobileRedirectURIs:           splitCSV(envx.String("MOBILE_AUTH_REDIRECT_URIS", authdomain.DefaultMobileRedirectURI)),
+		Mobile: MobileConfig{
+			InstallationID:       installationID,
+			ServerName:           strings.TrimSpace(envx.String("HOMENAVI_SERVER_NAME", "HomeNavi")),
+			Version:              strings.TrimSpace(envx.String("HOMENAVI_APP_VERSION", "dev")),
+			MinMobileAppVersion:  strings.TrimSpace(envx.String("HOMENAVI_MIN_MOBILE_APP_VERSION", "1.0.0")),
+			PublicURL:            strings.TrimSpace(envx.String("HOMENAVI_PUBLIC_URL", "")),
+			SignupEnabled:        envx.Bool("MOBILE_SIGNUP_ENABLED", false),
+			PasswordResetEnabled: envx.Bool("MOBILE_PASSWORD_RESET_ENABLED", true),
+			LocalHTTPAllowed:     envx.Bool("MOBILE_LOCAL_HTTP_ALLOWED", false),
+			LocalDiscovery:       localDiscovery,
+		},
 	}, nil
 }
 
@@ -167,4 +207,14 @@ func loadRSAPublicKeys(paths string) ([]*rsa.PublicKey, error) {
 		publicKeys = append(publicKeys, publicKey)
 	}
 	return publicKeys, nil
+}
+
+func splitCSV(value string) []string {
+	var values []string
+	for _, item := range strings.Split(value, ",") {
+		if item = strings.TrimSpace(item); item != "" {
+			values = append(values, item)
+		}
+	}
+	return values
 }

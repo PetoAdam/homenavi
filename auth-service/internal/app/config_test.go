@@ -44,6 +44,16 @@ func TestLoadConfig(t *testing.T) {
 	if cfg.JWTPrivateKey == nil {
 		t.Fatal("expected jwt private key to be loaded")
 	}
+	t.Setenv("HOMENAVI_INSTALLATION_ID", "")
+	t.Setenv("MOBILE_LOCAL_DISCOVERY_ENABLED", "true")
+	if _, err := LoadConfig(); err == nil {
+		t.Fatal("local discovery must require an explicit stable installation ID")
+	}
+	t.Setenv("HOMENAVI_INSTALLATION_ID", "home-installation")
+	cfg, err = LoadConfig()
+	if err != nil || !cfg.Mobile.LocalDiscovery || cfg.Mobile.InstallationID != "home-installation" {
+		t.Fatalf("unexpected local discovery config: %v", err)
+	}
 }
 
 func TestLoadConfigSentinelRedis(t *testing.T) {

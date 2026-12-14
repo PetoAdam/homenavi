@@ -49,6 +49,7 @@ type Config struct {
 	OAuthMCPResource             string
 	MCPAuthorizationServerIssuer string
 	OAuthTrustedClients          []OAuthClient
+	MobileRedirectURIs           []string
 }
 
 var ErrMCPRoleRequired = stdErrors.New("MCP access requires resident role or above")

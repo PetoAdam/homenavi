@@ -52,7 +52,15 @@ Public:
 - `POST /api/auth/2fa/email/verify`
 - `GET /api/auth/oauth/google/login` (Frontend redirects browser here)
 - `GET /api/auth/oauth/google/callback`
+- `GET /api/auth/oauth/google/mobile/start` starts mobile Google sign-in with an allowlisted redirect and S256 PKCE challenge.
+- `POST /api/auth/oauth/google/mobile/exchange` exchanges the one-time mobile code and verifier for session cookies.
 - `POST /api/auth/oauth/google`
+
+Mobile connection discovery and readiness (outside the `/api/auth` prefix):
+- `GET /api/mobile/bootstrap` returns the installation identity, canonical origin, supported authentication methods, and mobile feature flags.
+- `GET /api/mobile/validate` checks mobile sign-in readiness and returns the same installation identity; it returns 503 when the session store is unavailable.
+
+These endpoints do not themselves implement LAN advertising or discovery. Set a stable `HOMENAVI_INSTALLATION_ID` before enabling the discovery flag; configure `HOMENAVI_PUBLIC_URL` when the external origin cannot be derived from trusted proxy headers.
 
 Authenticated:
 - `GET /api/auth/me`

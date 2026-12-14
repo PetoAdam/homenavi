@@ -19,6 +19,17 @@ jobs:
     env:
       TAG_NAME: ${{ inputs.tag_name || github.ref_name }}
     steps:
+      - name: Determine release type
+        id: release_type
+        shell: bash
+        run: |
+          version="${TAG_NAME%%+*}"
+          if [[ "$version" == *-* ]]; then
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Check if release already exists
         id: check_release
         uses: actions/github-script@v7
@@ -52,3 +63,4 @@ jobs:
         with:
           tag_name: ${{ env.TAG_NAME }}
           generate_release_notes: true
+          prerelease: ${{ steps.release_type.outputs.prerelease }}

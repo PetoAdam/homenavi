@@ -94,6 +94,26 @@ routes:
     methods: [GET]
     access: public
     type: rest
+  - path: /api/auth/oauth/google/mobile/start
+    upstream: http://auth-service:8000/api/auth/oauth/google/mobile/start
+    methods: [GET]
+    access: public
+    type: rest
+  - path: /api/auth/oauth/google/mobile/exchange
+    upstream: http://auth-service:8000/api/auth/oauth/google/mobile/exchange
+    methods: [POST]
+    access: public
+    type: rest
+  - path: /api/mobile/bootstrap
+    upstream: http://auth-service:8000/api/mobile/bootstrap
+    methods: [GET]
+    access: public
+    type: rest
+  - path: /api/mobile/validate
+    upstream: http://auth-service:8000/api/mobile/validate
+    methods: [GET]
+    access: public
+    type: rest
   - path: /api/auth/oauth/jwks.json
     upstream: http://auth-service:8000/api/auth/oauth/jwks.json
     methods: [GET]
