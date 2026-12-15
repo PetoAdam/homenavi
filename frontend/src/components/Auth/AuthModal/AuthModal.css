@@ -87,6 +87,19 @@
   align-items: center;
 }
 
+.auth-modal-legal {
+  margin: 1rem 1.5rem 0;
+  color: var(--color-secondary-light);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.auth-modal-legal a {
+  color: var(--color-secondary-xlight);
+  text-decoration: underline;
+}
+
 .auth-modal-header {
   display: flex;
   flex-direction: column;

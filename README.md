@@ -64,6 +64,10 @@ What is still true:
 - Some roadmap and design-plan documents remain in `doc/` for larger future work.
 - Production suitability depends on your deployment, observability, backup, and operational requirements.
 
+### Privacy and terms
+
+The project website contains draft [privacy information](https://www.homenavi.org/privacy) and [terms information](https://www.homenavi.org/terms); these links require the corresponding website changes to be deployed. They are not finalized legal documents. Each server operator must provide the appropriate notices and contact details for their own deployment, assess third-party integrations, and obtain legal review before release. Account deletion and app-store disclosures require end-to-end verification; the existing user deletion endpoint alone does not establish that all associated data is removed.
+
 ## 3. Current architecture
 Homenavi runs as a layered system:
 - Browser app (PWA frontend).

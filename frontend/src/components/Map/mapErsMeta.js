@@ -49,6 +49,7 @@ export function readDevicePlacementFromErsMeta(device) {
   const meta = device?.meta && typeof device.meta === 'object' ? device.meta : null;
   const mapMeta = meta?.map && typeof meta.map === 'object' ? meta.map : null;
   if (!mapMeta) return null;
+  if (mapMeta.x == null || mapMeta.y == null || mapMeta.x === '' || mapMeta.y === '') return null;
   const x = normalizeNumber(mapMeta.x);
   const y = normalizeNumber(mapMeta.y);
   if (x === null || y === null) return null;

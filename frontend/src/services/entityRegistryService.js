@@ -1,4 +1,5 @@
 import http from './httpClient';
+import { apiPaths } from '../core/api/apiPaths';
 
 const ERS_BASE = '/api/ers';
 
@@ -7,7 +8,7 @@ export async function listErsHome(token) {
 }
 
 export async function listErsRooms(token) {
-  return http.get(`${ERS_BASE}/rooms`, { token });
+  return http.get(apiPaths.ersRooms, { token });
 }
 
 export async function createErsRoom(payload, token) {
@@ -27,11 +28,11 @@ export async function patchErsRoom(roomId, patch, token) {
 }
 
 export async function listErsTags(token) {
-  return http.get(`${ERS_BASE}/tags`, { token });
+  return http.get(apiPaths.ersTags, { token });
 }
 
 export async function listErsGroups(token) {
-  return http.get(`${ERS_BASE}/groups`, { token });
+  return http.get(apiPaths.ersGroups, { token });
 }
 
 export async function createErsGroup(payload, token) {
@@ -74,7 +75,7 @@ export async function deleteErsTag(tagId, token) {
 }
 
 export async function listErsDevices(token) {
-  return http.get(`${ERS_BASE}/devices`, { token });
+  return http.get(apiPaths.ersDevices, { token });
 }
 
 export async function createErsDevice(payload, token) {

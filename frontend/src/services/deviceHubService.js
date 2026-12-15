@@ -1,4 +1,5 @@
 import http from './httpClient';
+import { apiPaths } from '../core/api/apiPaths';
 
 const DEVICE_HUB_BASE = '/api/hdp';
 const DEFAULT_DEVICE_COMMAND_REQUEST_TIMEOUT_MS = 60000;
@@ -49,7 +50,7 @@ export async function sendDeviceCommand(deviceId, payload, token) {
   if (!payload || typeof payload !== 'object') {
     return { success: false, error: 'Missing command payload' };
   }
-  return await http.post(`${DEVICE_HUB_BASE}/devices/${deviceId}/commands`, payload, {
+  return await http.post(apiPaths.hdpDeviceCommand(deviceId), payload, {
     token,
     timeout: getDeviceCommandRequestTimeoutMs(),
   });
@@ -94,7 +95,7 @@ export async function listIntegrations(token) {
 }
 
 export async function listDevices(token) {
-  return await http.get(`${DEVICE_HUB_BASE}/devices`, { token });
+  return await http.get(apiPaths.hdpDevices, { token });
 }
 
 export async function startPairing(payload, token) {

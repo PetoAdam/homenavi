@@ -1,4 +1,5 @@
 import http from './httpClient';
+import { apiPaths } from '../core/api/apiPaths';
 
 const HISTORY_BASE = '/api/history';
 
@@ -22,7 +23,7 @@ export async function listStatePoints(deviceId, options = {}, token) {
   if (options.cursor) params.cursor = options.cursor;
   if (options.order) params.order = options.order;
 
-  return await http.get(`${HISTORY_BASE}/state`, { token, params });
+  return await http.get(apiPaths.historyState, { token, params });
 }
 
 export default {

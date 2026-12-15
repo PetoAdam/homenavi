@@ -2,7 +2,7 @@ function isPlainObject(value) {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
-function isCapabilityValueValid(value, capability) {
+export function isCapabilityValueValid(value, capability) {
   if (capability.type === 'binary') return typeof value === 'boolean';
   if (capability.type === 'numeric') {
     if (!Number.isFinite(value)) return false;

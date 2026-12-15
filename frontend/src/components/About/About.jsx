@@ -296,6 +296,8 @@ export default function About() {
 
   const links = useMemo(() => ([
     externalLink('GitHub repository', 'https://github.com/PetoAdam/homenavi', 'Source, issues, and release history.'),
+    externalLink('Privacy information (draft)', 'https://www.homenavi.org/privacy', 'Project information; your server operator may provide a separate notice.'),
+    externalLink('Terms information (draft)', 'https://www.homenavi.org/terms', 'Project terms information pending review.'),
     externalLink('Releases', 'https://github.com/PetoAdam/homenavi/releases', 'Published tags and release notes.'),
     externalLink('README', 'https://github.com/PetoAdam/homenavi/blob/main/README.md', 'Setup, architecture, and operations guide.'),
     externalLink('Issue tracker', 'https://github.com/PetoAdam/homenavi/issues', 'Bug reports and feature requests.'),

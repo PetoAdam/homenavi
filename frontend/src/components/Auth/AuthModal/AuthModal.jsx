@@ -457,7 +457,11 @@ export default function AuthModal({ open, onClose, twoFAState, onAuth, on2FA, on
             </form>
           </div>
         </div>
-        
+        <p className="auth-modal-legal">
+          Project information: <a href="https://www.homenavi.org/privacy" target="_blank" rel="noreferrer">Privacy (draft)</a> · <a href="https://www.homenavi.org/terms" target="_blank" rel="noreferrer">Terms (draft)</a>.
+          Your server operator may provide a separate notice.
+        </p>
+
         {/* Forgot Password Overlay */}
         {showForgotPassword && (
           <div className="auth-modal-forgot-overlay">

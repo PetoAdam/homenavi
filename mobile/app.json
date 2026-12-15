@@ -1,0 +1,64 @@
+{
+  "expo": {
+    "name": "HomeNavi",
+    "slug": "homenavi",
+    "scheme": "homenavi",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#242e3a",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "org.homenavi.mobile",
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "HomeNavi can connect to a HomeNavi server on your local network.",
+        "NSBonjourServices": [
+          "_homenavi._tcp"
+        ]
+      }
+    },
+    "android": {
+      "package": "org.homenavi.mobile",
+      "permissions": [
+        "android.permission.VIBRATE"
+      ],
+      "adaptiveIcon": {
+        "backgroundColor": "#123d4a",
+        "foregroundImage": "./assets/icon.png"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
+      "expo-web-browser",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 120,
+          "resizeMode": "contain",
+          "backgroundColor": "#242e3a"
+        }
+      ],
+      "expo-font",
+      "expo-asset",
+      "expo-sqlite"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "defaultServerUrl": ""
+    }
+  }
+}

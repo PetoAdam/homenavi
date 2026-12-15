@@ -5,24 +5,19 @@ import { listErsDevices, listErsGroups, listErsRooms, listErsTags } from '../ser
 import { getSharedWebSocket, wsUrlForPath } from '../services/realtime/sharedWebSocket';
 import { clearStaleResourceCache, readStaleResourceCache, writeStaleResourceCache } from '../utils/staleResourceCache';
 import { queryKeys } from '../state/queryKeys';
-import { applyDevicePresentation } from '../utils/devicePresentation';
+import {
+  buildRealtimeDeviceIndex,
+  buildRoomIndex,
+  mergeErsDevices,
+  mergeErsGroups,
+} from '../core/inventoryModel';
+
+export { mergeErsDeviceWithRealtime } from '../core/inventoryModel';
 
 const ERS_INVENTORY_CACHE_TTL_MS = 30 * 1000;
 
 function normalizeArray(value) {
   return Array.isArray(value) ? value : [];
-}
-
-function safeString(value) {
-  return typeof value === 'string' ? value.trim() : '';
-}
-
-function parseProtocolFromHdpId(hdpId) {
-  const raw = safeString(hdpId);
-  if (!raw) return '';
-  const idx = raw.indexOf('/');
-  if (idx === -1) return '';
-  return raw.slice(0, idx).toLowerCase();
 }
 
 export function ersInventoryScopeFromAccessToken(accessToken) {
@@ -59,32 +54,6 @@ export function ersInventoryQueryOptions(accessToken, { enabled = true, initialD
     initialData,
     initialDataUpdatedAt: typeof initialData !== 'undefined' ? 0 : undefined,
   };
-}
-
-export function mergeErsDeviceWithRealtime(device, realtimeByHdpId, roomById) {
-  const ersId = safeString(device?.id);
-  const hdpIds = normalizeArray(device?.hdp_external_ids || device?.hdpIds).map(safeString).filter(Boolean);
-  const hdpId = hdpIds.find((id) => realtimeByHdpId.has(id)) || hdpIds[0] || '';
-  const rt = hdpId ? realtimeByHdpId.get(hdpId) : null;
-  const protocol = parseProtocolFromHdpId(hdpId);
-  const roomId = device?.room_id ? safeString(device.room_id) : '';
-  const room = roomId ? roomById.get(roomId) : null;
-  const name = safeString(device?.name) || hdpId || ersId;
-
-  return applyDevicePresentation({
-    ...rt,
-    ...device,
-    ersId,
-    hdpIds,
-    hdpId: safeString(hdpId),
-    id: safeString(hdpId) || ersId,
-    protocol: protocol || safeString(rt?.protocol),
-    displayName: name,
-    name,
-    room,
-    roomName: safeString(room?.name),
-    tags: normalizeArray(device?.tags),
-  });
 }
 
 export default function useErsInventory({ enabled, accessToken, realtimeDevices }) {
@@ -190,48 +159,10 @@ export default function useErsInventory({ enabled, accessToken, realtimeDevices 
     };
   }, [queryEnabled, refresh]);
 
-  const realtimeByHdpId = useMemo(() => {
-    const m = new Map();
-    normalizeArray(realtimeDevices).forEach((d) => {
-      const id = safeString(d?.hdpId || d?.device_id || d?.id || d?.externalId);
-      if (!id) return;
-      if (!m.has(id)) m.set(id, d);
-    });
-    return m;
-  }, [realtimeDevices]);
-
-  const roomById = useMemo(() => {
-    const m = new Map();
-    normalizeArray(rooms).forEach((r) => {
-      const id = safeString(r?.id);
-      if (!id) return;
-      m.set(id, r);
-    });
-    return m;
-  }, [rooms]);
-
-  const devices = useMemo(() => {
-    const items = normalizeArray(ersDevices);
-    return items.map((d) => mergeErsDeviceWithRealtime(d, realtimeByHdpId, roomById));
-  }, [ersDevices, realtimeByHdpId, roomById]);
-
-  const groups = useMemo(() => {
-    return normalizeArray(ersGroups).map((group) => {
-      const members = normalizeArray(group?.devices).map((device) => mergeErsDeviceWithRealtime(device, realtimeByHdpId, roomById));
-      const hdpIds = normalizeArray(group?.hdp_external_ids).map(safeString).filter(Boolean);
-      const deviceIds = normalizeArray(group?.device_ids).map(safeString).filter(Boolean);
-      return {
-        ...group,
-        id: safeString(group?.id),
-        slug: safeString(group?.slug),
-        name: safeString(group?.name) || safeString(group?.slug) || safeString(group?.id),
-        description: safeString(group?.description),
-        deviceIds,
-        hdpIds,
-        devices: members,
-      };
-    });
-  }, [ersGroups, realtimeByHdpId, roomById]);
+  const realtimeByHdpId = useMemo(() => buildRealtimeDeviceIndex(realtimeDevices), [realtimeDevices]);
+  const roomById = useMemo(() => buildRoomIndex(rooms), [rooms]);
+  const devices = useMemo(() => mergeErsDevices(ersDevices, realtimeByHdpId, roomById), [ersDevices, realtimeByHdpId, roomById]);
+  const groups = useMemo(() => mergeErsGroups(ersGroups, realtimeByHdpId, roomById), [ersGroups, realtimeByHdpId, roomById]);
 
   return {
     devices,

@@ -5,80 +5,13 @@ import MapWidget from './widgets/MapWidget';
 import AutomationWidget from './widgets/AutomationWidget';
 import MultiDeviceWidget from './widgets/MultiDeviceWidget';
 import GroupControlsWidget from './widgets/GroupControlsWidget';
+import { LOCAL_WIDGET_CATALOG } from '../../../core/widgetCatalog';
 
 export function clampWidgetHeight(h) {
   const n = Number(h);
   if (!Number.isFinite(n)) return 4;
   return Math.max(1, Math.min(10, Math.round(n)));
 }
-
-// Temporary local catalog for first-party widgets.
-// Later, this should be replaced/augmented by GET /api/widgets/catalog.
-const LOCAL_WIDGET_CATALOG = [
-  {
-    id: 'homenavi.weather',
-    display_name: 'Weather',
-    description: 'Current weather and forecast.',
-    default_height: 5,
-    preferred_span_by_cols: { '4': 2, '3': 2, '2': 2, '1': 1 },
-    source: 'first_party',
-    verified: true,
-  },
-  {
-    id: 'homenavi.map',
-    display_name: 'Map',
-    description: 'Home map and device locations.',
-    default_height: 5,
-    preferred_span_by_cols: { '4': 2, '3': 2, '2': 2, '1': 1 },
-    source: 'first_party',
-    verified: true,
-  },
-  {
-    id: 'homenavi.device',
-    display_name: 'Device',
-    description: 'A single device tile.',
-    default_height: 4,
-    preferred_span_by_cols: { '4': 1, '3': 1, '2': 1, '1': 1 },
-    source: 'first_party',
-    verified: true,
-  },
-  {
-    id: 'homenavi.device.graph',
-    display_name: 'Device Graph',
-    description: 'Graph a device metric over time.',
-    default_height: 5,
-    preferred_span_by_cols: { '4': 2, '3': 2, '2': 2, '1': 1 },
-    source: 'first_party',
-    verified: true,
-  },
-  {
-    id: 'homenavi.device.multi',
-    display_name: 'Quick Controls',
-    description: 'Toggle multiple devices from one widget.',
-    default_height: 4,
-    preferred_span_by_cols: { '4': 1, '3': 1, '2': 1, '1': 1 },
-    source: 'first_party',
-    verified: true,
-  },
-  {
-    id: 'homenavi.group.controls',
-    display_name: 'Group Controls',
-    description: 'Toggle grouped devices together.',
-    default_height: 4,
-    preferred_span_by_cols: { '4': 2, '3': 2, '2': 2, '1': 1 },
-    source: 'first_party',
-    verified: true,
-  },
-  {
-    id: 'homenavi.automation.manual_trigger',
-    display_name: 'Automation',
-    description: 'Manually trigger an automation workflow.',
-    default_height: 3,
-    preferred_span_by_cols: { '4': 1, '3': 1, '2': 1, '1': 1 },
-    source: 'first_party',
-    verified: true,
-  },
-];
 
 const WIDGET_RENDERERS = {
   'homenavi.weather': WeatherWidget,

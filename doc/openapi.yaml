@@ -72,24 +72,6 @@ paths:
       operationId: listGatewayRoutes
       description: Debug endpoint that returns the loaded gateway route configuration.
       responses: { '200': { $ref: '#/components/responses/JSONSuccess' } }
-  /api/mobile/bootstrap:
-    get:
-      tags: [Authentication]
-      security: []
-      operationId: getMobileBootstrap
-      description: Returns the server identity, canonical origin, authentication methods and mobile feature flags.
-      responses:
-        '200': { $ref: '#/components/responses/JSONSuccess' }
-        '503': { description: Public server origin is unavailable }
-  /api/mobile/validate:
-    get:
-      tags: [Authentication]
-      security: []
-      operationId: validateMobileServer
-      description: Returns the server identity and mobile sign-in readiness.
-      responses:
-        '200': { $ref: '#/components/responses/JSONSuccess' }
-        '503': { description: Session store is unavailable }
   /api/auth/signup:
     post:
       tags: [Authentication]
@@ -287,40 +269,6 @@ paths:
       operationId: startGoogleOAuth
       responses:
         '302': { description: Redirect to Google OAuth }
-  /api/auth/oauth/google/mobile/start:
-    get:
-      tags: [Authentication]
-      security: []
-      operationId: startMobileGoogleOAuth
-      parameters:
-        - { name: redirect_uri, in: query, required: true, schema: { type: string }, description: Exact allowlisted mobile redirect URI }
-        - { name: code_challenge_method, in: query, required: true, schema: { type: string, const: S256 } }
-        - { name: code_challenge, in: query, required: true, schema: { type: string, minLength: 43, maxLength: 128 } }
-      responses:
-        '307': { description: Redirect to Google OAuth }
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '404': { description: Google sign-in is not enabled }
-  /api/auth/oauth/google/mobile/exchange:
-    post:
-      tags: [Authentication]
-      security: []
-      operationId: exchangeMobileGoogleCode
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [code, code_verifier, redirect_uri]
-              properties:
-                code: { type: string }
-                code_verifier: { type: string, minLength: 43, maxLength: 128 }
-                redirect_uri: { type: string }
-      responses:
-        '200': { description: Session cookies issued }
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '423': { description: Account locked }
   /api/auth/oauth/google/callback:
     get:
       tags: [Authentication]

@@ -1,4 +1,5 @@
 import http from './httpClient';
+import { apiPaths } from '../core/api/apiPaths';
 
 /**
  * Dashboard Service API
@@ -7,13 +8,13 @@ import http from './httpClient';
 
 // Fetch user's dashboard (creates from default if missing)
 export async function getDashboard(token) {
-  return http.get('/api/dashboard/me', { token });
+  return http.get(apiPaths.dashboardMe, { token });
 }
 
 // Update user's dashboard
 export async function updateDashboard(layoutVersion, doc, token) {
   return http.put(
-    '/api/dashboard/me',
+    apiPaths.dashboardMe,
     { layout_version: layoutVersion, doc },
     { token }
   );
@@ -21,7 +22,7 @@ export async function updateDashboard(layoutVersion, doc, token) {
 
 // Fetch widget catalog
 export async function getWidgetCatalog(token) {
-  return http.get('/api/widgets/catalog', { token });
+  return http.get(apiPaths.widgetCatalog, { token });
 }
 
 // Fetch weather data (supports lat/lon or city)
@@ -33,7 +34,7 @@ export async function getWeather({ lat, lon, city } = {}, token) {
   } else if (city) {
     params.city = city;
   }
-  return http.get('/api/weather', { token, params: Object.keys(params).length ? params : undefined });
+  return http.get(apiPaths.weather, { token, params: Object.keys(params).length ? params : undefined });
 }
 
 // Search locations by name
