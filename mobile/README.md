@@ -160,6 +160,9 @@ widget settings remain available in edit mode. Smart layout uses the web algorit
 with optional width and height expansion or reduction. Edits affect the active
 column layout without rewriting the other layouts.
 Built-in widgets provide settings and weather provides a detailed forecast.
+Single-device widgets use the same selected controls and state fields as the web
+dashboard. Their settings let you choose writable controls and state fields; an
+unset controls list shows all available controls, while an empty list shows none.
 Settings are saved to the server dashboard and conflicts must be resolved by
 reopening the refreshed settings.
 Widget cards fit their content locally in either direction without nested

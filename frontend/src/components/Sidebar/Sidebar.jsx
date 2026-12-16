@@ -154,7 +154,7 @@ const Sidebar = forwardRef(function Sidebar({ menuOpen, setMenuOpen, isPermanent
 			<div className="flex items-center justify-between px-2 pb-2 border-b border-white/10 mb-4">
 				<button
 					className="glass-logo select-none homenavi-logo-btn"
-					onClick={() => navigate('/')}
+					onClick={() => { navigate('/'); setMenuOpen(false); }}
 					aria-label="Go to home"
 					tabIndex={0}
 					type="button"

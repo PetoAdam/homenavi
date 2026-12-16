@@ -15,8 +15,9 @@ const mockWeather = jest.fn(async (_settings: any): Promise<any> => ({
   daily: [{ hour: 15, temp_c: 21, icon: 'sun' }], weekly: [{ day: 'Monday', temp_c: 18, icon: 'rain' }],
 }));
 const mockGroupPower = jest.fn(async (_group: any, _on: boolean) => ({ ok: 1, failed: 0 }));
+const mockDeviceCommand = jest.fn(async (_device: any, _payload: any) => true);
 const mockListStatePoints = jest.fn(async (_id: string, _params?: any): Promise<any> => ({ success: true, data: { points: [] } }));
-const mockHome = { getWeather: mockWeather, offline: false, loading: false, rooms: [] as any[], devices: [] as any[], groups: [] as any[], automations: [] as any[], widgetCatalog: [] as any[], commands: {} as Record<string, any>, sendGroupPower: mockGroupPower };
+const mockHome = { getWeather: mockWeather, offline: false, loading: false, rooms: [] as any[], devices: [] as any[], groups: [] as any[], automations: [] as any[], widgetCatalog: [] as any[], commands: {} as Record<string, any>, sendGroupPower: mockGroupPower, sendDeviceCommand: mockDeviceCommand };
 const mockSession = { profile: { baseUrl: 'https://home.example', demo: false }, client: { listStatePoints: mockListStatePoints } };
 jest.mock('expo-router', () => ({ router: { navigate: (path: string) => mockNavigate(path) } }));
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn(async () => ({})) }));
@@ -36,6 +37,7 @@ beforeEach(() => {
   mockSession.profile = { baseUrl: 'https://home.example', demo: false };
   mockWeather.mockClear();
   mockGroupPower.mockClear();
+  mockDeviceCommand.mockClear();
   mockListStatePoints.mockReset();
   mockListStatePoints.mockResolvedValue({ success: true, data: { points: [] } });
   mockNavigate.mockClear();
@@ -145,6 +147,100 @@ test('graph settings select a device and replace a legacy metric', async () => {
   await fireEvent.changeText(screen.getByLabelText('Metric key'), 'temperature');
   await fireEvent.press(screen.getByText('Save settings'));
   expect(save).toHaveBeenCalledWith('graph-1', { device_id: 'ers-1', metric_key: 'temperature', title: 'Graph' });
+});
+
+const thermostat = {
+  key: 'thermostat', ersId: 'ers-thermostat', hdpId: 'hdp-thermostat', name: 'Thermostat', availability: 'available', power: 'not-supported',
+  raw: {
+    id: 'hdp-thermostat',
+    state: { target_temperature: 20, temperature: 19.5, humidity: 45 },
+    inputs: [{ id: 'target_temperature', property: 'target_temperature', type: 'number', label: 'Target temperature', range: { min: 10, max: 30, step: 0.5 } }],
+    capabilities: [{ id: 'temperature', property: 'temperature', value_type: 'number', unit: '°C' }, { id: 'humidity', property: 'humidity', value_type: 'number', unit: '%' }],
+  },
+};
+
+test('single device widget displays selected fields and sends thermostat commands', async () => {
+  mockHome.devices = [thermostat];
+  const item = { instanceId: 'device-1', widgetType: 'homenavi.device', settings: { device_id: 'ers-thermostat', controls: ['target_temperature'], fields: ['temperature', 'missing'] } };
+  const view = await render(<DashboardWidget item={item} editing={false} />);
+  expect(screen.getByText('19.5 °C')).toBeTruthy();
+  expect(screen.getByText('—')).toBeTruthy();
+  expect(screen.queryByText('humidity')).toBeNull();
+  await fireEvent.press(screen.getByLabelText('Increase Target temperature'));
+  expect(mockDeviceCommand).toHaveBeenCalledWith(thermostat, { state: { target_temperature: 20.5 } });
+  mockHome.offline = true;
+  await view.rerender(<DashboardWidget item={item} editing={false} />);
+  mockDeviceCommand.mockClear();
+  await fireEvent.press(screen.getByLabelText('Increase Target temperature'));
+  expect(mockDeviceCommand).not.toHaveBeenCalled();
+});
+
+test('single device settings edit selected controls and fields without losing unavailable choices', async () => {
+  mockHome.devices = [thermostat];
+  const save = jest.fn(async (_id: string, _settings: Record<string, unknown>) => ({ ok: true }));
+  await render(<WidgetSettingsSheet visible onClose={() => {}} instanceId="device-1" widgetType="homenavi.device" settings={{ device_id: 'hdp-thermostat', controls: ['target_temperature', 'old-control'], fields: ['temperature', 'old-field'], custom: 1 }} onSaveSettings={save} />);
+  expect(screen.getByRole('checkbox', { name: /Control: Target temperature/ }).props.accessibilityState.checked).toBe(true);
+  await fireEvent.press(screen.getByText('Control: Target temperature'));
+  await fireEvent.press(screen.getByText('State: humidity'));
+  await fireEvent.press(screen.getByText('Save settings'));
+  expect(save).toHaveBeenCalledWith('device-1', { device_id: 'hdp-thermostat', controls: ['old-control'], fields: ['temperature', 'old-field', 'humidity'], custom: 1 });
+});
+
+test('single device widget honors empty controls and refreshes selected state', async () => {
+  mockHome.devices = [thermostat];
+  const item = { instanceId: 'device-1', widgetType: 'homenavi.device', settings: { device_id: 'ers-thermostat', controls: [], fields: ['temperature'] } };
+  const view = await render(<DashboardWidget item={item} editing={false} />);
+  expect(screen.queryByLabelText('Increase Target temperature')).toBeNull();
+  expect(screen.getByText('19.5 °C')).toBeTruthy();
+  mockHome.devices = [{ ...thermostat, raw: { ...thermostat.raw, state: { ...thermostat.raw.state, temperature: 21 } } }];
+  await view.rerender(<DashboardWidget item={item} editing={false} />);
+  expect(screen.getByText('21 °C')).toBeTruthy();
+  await view.rerender(<DashboardWidget item={{ ...item, settings: { device_id: 'ers-thermostat' } }} editing={false} />);
+  expect(screen.getByLabelText('Increase Target temperature')).toBeTruthy();
+});
+
+test('a powered-off thermostat can still adjust its configured target', async () => {
+  const poweredOff = { ...thermostat, power: 'off' };
+  mockHome.devices = [poweredOff];
+  await render(<DashboardWidget item={{ instanceId: 'device-1', widgetType: 'homenavi.device', settings: { device_id: 'ers-thermostat', controls: ['target_temperature'] } }} editing={false} />);
+  await fireEvent.press(screen.getByLabelText('Increase Target temperature'));
+  expect(mockDeviceCommand).toHaveBeenCalledWith(poweredOff, { state: { target_temperature: 20.5 } });
+});
+
+test('capability-only controls honor saved keys and surface command errors', async () => {
+  const device = {
+    ...thermostat,
+    raw: { state: { target: 20 }, capabilities: [{ id: 'target', property: 'target', name: 'Target', value_type: 'number', access: { write: true }, range: { min: 10, max: 30, step: 1 } }] },
+  };
+  mockHome.devices = [device];
+  mockHome.commands = { thermostat: { status: 'failed', error: 'Rejected', payload: { state: { target: 21 } } } };
+  await render(<DashboardWidget item={{ instanceId: 'device-1', widgetType: 'homenavi.device', settings: { device_id: 'ers-thermostat', controls: ['TARGET'] } }} editing={false} />);
+  expect(screen.getByText(/Rejected/)).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('Increase Target'));
+  expect(mockDeviceCommand).toHaveBeenCalledWith(device, { state: { target: 21 } });
+});
+
+test('single device settings initially select all controls when controls are unspecified', async () => {
+  mockHome.devices = [thermostat];
+  const save = jest.fn(async (_id: string, _settings: Record<string, unknown>) => ({ ok: true }));
+  await render(<WidgetSettingsSheet visible onClose={() => {}} instanceId="device-1" widgetType="homenavi.device" settings={{ device_id: 'ers-thermostat' }} onSaveSettings={save} />);
+  const control = screen.getByRole('checkbox', { name: /Control: Target temperature/ });
+  expect(control.props.accessibilityState.checked).toBe(true);
+  await fireEvent.press(control);
+  await fireEvent.press(screen.getByText('Save settings'));
+  expect(save).toHaveBeenCalledWith('device-1', { device_id: 'ers-thermostat', controls: [] });
+});
+
+test('changing a single widget device clears old selections, while reselecting an alias preserves them', async () => {
+  mockHome.devices = [thermostat, { key: 'other', name: 'Other', raw: { state: {}, inputs: [] } }];
+  const save = jest.fn(async (_id: string, _settings: Record<string, unknown>) => ({ ok: true }));
+  await render(<WidgetSettingsSheet visible onClose={() => {}} instanceId="device-1" widgetType="homenavi.device" settings={{ device_id: 'hdp-thermostat', controls: ['target_temperature'], fields: ['temperature'] }} onSaveSettings={save} />);
+  await fireEvent.press(screen.getByText('Thermostat'));
+  await fireEvent.press(screen.getByText('Save settings'));
+  expect(save).toHaveBeenLastCalledWith('device-1', { device_id: 'ers-thermostat', controls: ['target_temperature'], fields: ['temperature'] });
+  await fireEvent.press(screen.getByText('Other'));
+  await fireEvent.press(screen.getByText('Save settings'));
+  expect(save).toHaveBeenLastCalledWith('device-1', { device_id: 'other', controls: [], fields: [] });
 });
 
 test('multi-device settings recognize legacy device identifiers', async () => {

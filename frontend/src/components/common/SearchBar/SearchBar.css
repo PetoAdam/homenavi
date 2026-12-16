@@ -2,7 +2,7 @@
   flex: 1 1 17.5rem;
   display: inline-flex;
   align-items: center;
-  background: rgba(15, 21, 32, 0.82);
+  background: var(--color-surface-panel-alt);
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   padding: 0.35rem 0.75rem 0.35rem 0.9rem;
@@ -16,7 +16,7 @@
 
 .hn-searchbar:focus-within {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 1px var(--color-primary), 0 0 16px 0 var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(57, 170, 121, 0.16);
 }
 
 .hn-searchbar--active {
@@ -25,7 +25,7 @@
 
 .hn-searchbar--active:focus-within {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 1px var(--color-primary), 0 0 22px 0 var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(57, 170, 121, 0.16);
 }
 
 .hn-searchbar__icon {

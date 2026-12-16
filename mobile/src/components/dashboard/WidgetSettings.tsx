@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Button, HnSwitch, SegmentedControl } from '@/components/ui/primitives';
 import { Sheet } from '@/components/ui/Sheet';
 import { useHomeData } from '@/state/HomeDataProvider';
+import { collectFavoriteFieldOptionsFromDevice, deviceControls } from '@/shared/core';
 import { colors, radii, spacing } from '@/theme/tokens';
 
 export type WidgetSettings = Record<string, unknown>;
@@ -63,7 +64,18 @@ function SettingsContent({ visible, onClose, instanceId, widgetType, settings, o
   )) : <Text style={styles.muted}>No options available.</Text>;
   const deviceEntries = devices.map((device) => ({ id: String(device.ersId || device.hdpId || device.key), name: device.name, aliases: [device.ersId, device.hdpId, device.key, device.raw?.id].filter(Boolean).map(String) }));
   const matchesDevice = (id: string, value: unknown) => deviceEntries.find((entry) => entry.id === id)?.aliases.includes(String(value)) || false;
-  const selectedDevice = String(draft.device_id || draft.hdp_device_id || draft.ers_device_id || '');
+  const selectedDevice = String(draft.device_id || draft.ers_device_id || draft.hdp_device_id || '');
+  const selectedEntry = deviceEntries.find((entry) => matchesDevice(entry.id, selectedDevice));
+  const device = selectedEntry ? devices[deviceEntries.indexOf(selectedEntry)] : undefined;
+  const controls = device ? deviceControls(device.raw) : [];
+  const configuredControls = Array.isArray(draft.controls) ? draft.controls.filter((key): key is string => typeof key === 'string') : null;
+  const configuredFields = Array.isArray(draft.fields) ? draft.fields.filter((key): key is string => typeof key === 'string') : [];
+  const controlIds = controls.map((control: { id: string }) => String(control.id));
+  const availableFields: string[] = device ? collectFavoriteFieldOptionsFromDevice(device.raw) : [];
+  const controlEntries = [...controls.map((control: { id: string; label: string }) => ({ id: String(control.id), name: `Control: ${control.label}` })), ...(configuredControls || []).filter((id) => !controlIds.some((key: string) => key.toLowerCase() === id.toLowerCase())).map((id) => ({ id, name: `Control: ${id} (unavailable)` }))];
+  const fieldEntries = [...availableFields, ...configuredFields.filter((id) => !availableFields.some((key) => key.toLowerCase() === id.toLowerCase()))].map((id) => ({ id, name: `State: ${id.replace(/[_-]+/g, ' ')}` }));
+  const hasKey = (keys: string[], id: string) => keys.some((key) => key.toLowerCase() === id.toLowerCase());
+  const toggleKey = (keys: string[], id: string) => hasKey(keys, id) ? keys.filter((key) => key.toLowerCase() !== id.toLowerCase()) : [...keys, id];
 
   return (
     <Sheet visible={visible} title="Widget settings" onClose={onClose}>
@@ -75,8 +87,27 @@ function SettingsContent({ visible, onClose, instanceId, widgetType, settings, o
         <SegmentedControl label="Temperature unit" value={String(draft.unit || 'c').toLowerCase() === 'f' ? 'f' : 'c'} options={[{ value: 'c', label: 'Celsius' }, { value: 'f', label: 'Fahrenheit' }]} onChange={(value) => set('unit', value)} />
       </> : null}
       {widgetType === 'homenavi.device' || widgetType === 'homenavi.device.graph' ? <><Text style={styles.label}>Device</Text>{options(deviceEntries, (id) => matchesDevice(id, selectedDevice), (id) => {
-        setDraft((current) => { const next: WidgetSettings = { ...current, device_id: id }; delete next.ers_device_id; delete next.hdp_device_id; return next; });
+        setDraft((current) => {
+          const next: WidgetSettings = { ...current, device_id: id };
+          if (widgetType === 'homenavi.device' && !matchesDevice(id, selectedDevice)) {
+            next.controls = [];
+            next.fields = [];
+          }
+          delete next.ers_device_id;
+          delete next.hdp_device_id;
+          return next;
+        });
       })}</> : null}
+      {widgetType === 'homenavi.device' && device ? <>
+        <Text style={styles.label}>Controls</Text>
+        {options(controlEntries, (id) => hasKey(configuredControls ?? controlIds, id), (id) => setDraft((current) => ({
+          ...current, controls: toggleKey(Array.isArray(current.controls) ? current.controls.filter((key): key is string => typeof key === 'string') : controlIds, id),
+        })))}
+        <Text style={styles.label}>State fields</Text>
+        {options(fieldEntries, (id) => hasKey(configuredFields, id), (id) => setDraft((current) => ({
+          ...current, fields: toggleKey(Array.isArray(current.fields) ? current.fields.filter((key): key is string => typeof key === 'string') : [], id),
+        })))}
+      </> : null}
       {widgetType === 'homenavi.device.graph' ? <><Text style={styles.label}>Metric key</Text><TextInput accessibilityLabel="Metric key" value={String(draft.metric_key ?? draft.metric ?? draft.field ?? '')} onChangeText={(value) => setDraft((current) => { const next: WidgetSettings = { ...current, metric_key: value }; delete next.metric; delete next.field; return next; })} autoCapitalize="none" placeholder="e.g. temperature" placeholderTextColor={colors.muted} style={styles.input} editable={!saving} /></> : null}
       {widgetType === 'homenavi.device.multi' ? <><Text style={styles.label}>Devices</Text>{options(deviceEntries, (id) => Array.isArray(draft.device_ids) && draft.device_ids.some((value) => matchesDevice(id, value)), (id) => {
         setDraft((current) => { const values = Array.isArray(current.device_ids) ? current.device_ids : []; const selected = values.some((value) => matchesDevice(id, value)); return { ...current, device_ids: selected ? values.filter((value) => !matchesDevice(id, value)) : [...values, id] }; });

@@ -390,9 +390,9 @@ export default function HistoryChart({ title, series, height = 180, unit = '' })
       >
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--color-primary)" stopOpacity="0.28" />
-            <stop offset="65%" stopColor="var(--color-primary)" stopOpacity="0.08" />
-            <stop offset="100%" stopColor="var(--color-primary)" stopOpacity="0" />
+            <stop offset="0%" stopColor="var(--color-warm)" stopOpacity="0.24" />
+            <stop offset="65%" stopColor="var(--color-warm)" stopOpacity="0.06" />
+            <stop offset="100%" stopColor="var(--color-warm)" stopOpacity="0" />
           </linearGradient>
         </defs>
         <path

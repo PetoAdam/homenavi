@@ -15,6 +15,10 @@ This is the frontend for the Homenavi project, built with [React](https://react.
 
 Integrations declare required secrets in their manifests. The Admin → Integrations page renders write-only secret fields and sends values to each integration’s admin endpoint. Values are never read back.
 
+## Map editor
+
+Open Map and enable edit mode to find room, snapping and device tools beside the canvas (below it on narrow screens). Drag a device onto a room, or select a device and then select a room. Use Done to leave edit mode.
+
 ## Dependencies
 
 - **react** `^19.0.0`

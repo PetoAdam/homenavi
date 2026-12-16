@@ -124,7 +124,7 @@
   height: 2.375rem;
   border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(15, 21, 32, 0.55);
+  background: var(--color-surface-panel-soft);
   color: rgba(255, 255, 255, 0.9);
   display: inline-flex;
   align-items: center;
@@ -133,7 +133,7 @@
 }
 
 .device-grouping-add:hover {
-  background: rgba(15, 21, 32, 0.72);
+  background: var(--color-surface-panel-muted);
   border-color: rgba(255, 255, 255, 0.18);
 }
 
@@ -184,7 +184,7 @@
   border-radius: 12px;
   padding: 0.55rem 0.65rem;
   border: 1px solid rgba(255, 255, 255, 0.10);
-  background: rgba(15, 21, 32, 0.72);
+  background: var(--color-surface-panel-alt);
   color: rgba(255, 255, 255, 0.9);
   outline: none;
   width: 100%;
@@ -265,7 +265,7 @@
   padding: 0 0.7rem;
   border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.10);
-  background: rgba(15, 21, 32, 0.55);
+  background: var(--color-surface-panel-soft);
   color: rgba(255, 255, 255, 0.78);
   cursor: pointer;
   user-select: none;
@@ -286,7 +286,7 @@
 
 .device-history-limit-chip.on {
   border-color: rgba(255, 255, 255, 0.22);
-  background: rgba(15, 21, 32, 0.72);
+  background: var(--color-surface-panel-alt);
   color: rgba(255, 255, 255, 0.92);
 }
 
@@ -532,7 +532,7 @@ body.overlay-open {
   padding: 0.85rem 0.95rem;
   border-radius: 16px;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(15, 21, 32, 0.44);
+  background: var(--color-surface-panel-soft);
 }
 
 .device-management-copy {

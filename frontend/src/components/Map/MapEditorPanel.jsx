@@ -153,6 +153,7 @@ export default function MapEditorPanel({
                 <button
                   type="button"
                   className={`map-chip map-chip-btn${snapSettings.vertex ? ' active' : ''}`}
+                  aria-pressed={snapSettings.vertex}
                   onClick={() => setSnapSettings(prev => ({ ...prev, vertex: !prev.vertex }))}
                 >
                   <span className="map-snap-chip">
@@ -166,6 +167,7 @@ export default function MapEditorPanel({
                 <button
                   type="button"
                   className={`map-chip map-chip-btn${snapSettings.edge ? ' active' : ''}`}
+                  aria-pressed={snapSettings.edge}
                   onClick={() => setSnapSettings(prev => ({ ...prev, edge: !prev.edge }))}
                 >
                   <span className="map-snap-chip">
@@ -179,6 +181,7 @@ export default function MapEditorPanel({
                 <button
                   type="button"
                   className={`map-chip map-chip-btn${snapSettings.align ? ' active' : ''}`}
+                  aria-pressed={snapSettings.align}
                   onClick={() => setSnapSettings(prev => ({ ...prev, align: !prev.align }))}
                 >
                   <span className="map-snap-chip">
@@ -192,6 +195,7 @@ export default function MapEditorPanel({
                 <button
                   type="button"
                   className={`map-chip map-chip-btn${snapSettings.ortho ? ' active' : ''}`}
+                  aria-pressed={snapSettings.ortho}
                   onClick={() => setSnapSettings(prev => ({ ...prev, ortho: !prev.ortho }))}
                 >
                   <span className="map-snap-chip">
@@ -205,6 +209,7 @@ export default function MapEditorPanel({
                 <button
                   type="button"
                   className={`map-chip map-chip-btn${snapSettings.grid ? ' active' : ''}`}
+                  aria-pressed={snapSettings.grid}
                   onClick={() => setSnapSettings(prev => ({ ...prev, grid: !prev.grid }))}
                 >
                   <span className="map-snap-chip">

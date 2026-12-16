@@ -322,12 +322,12 @@
   align-items: center;
   gap: 0.75rem;
   padding: 0.625rem 0.75rem;
-  background: rgba(28,34,44,0.68);
+  background: var(--glass-card-surface);
   border-radius: 1.5rem;
   box-shadow: 0 8px 32px 0 rgba(0,0,0,0.18);
   backdrop-filter: blur(32px) saturate(120%);
   -webkit-backdrop-filter: blur(32px) saturate(120%);
-  border: 1.2px solid rgba(60,70,90,0.38);
+  border: 1px solid var(--glass-card-border);
   margin-bottom: 0.75rem;
 }
 
@@ -750,12 +750,12 @@
 }
 
 .automation-left-section {
-  background: rgba(28,34,44,0.68);
+  background: var(--glass-card-surface);
   border-radius: 1.5rem;
   box-shadow: 0 8px 32px 0 rgba(0,0,0,0.18);
   backdrop-filter: blur(32px) saturate(120%);
   -webkit-backdrop-filter: blur(32px) saturate(120%);
-  border: 1.2px solid rgba(60,70,90,0.38);
+  border: 1px solid var(--glass-card-border);
   padding: 0.625rem;
   display: flex;
   flex-direction: column;
@@ -833,7 +833,7 @@
   min-height: 6rem;
   padding: 0;
   border: 1px solid rgba(255, 255, 255, 0.16);
-  background: linear-gradient(180deg, rgba(28, 38, 54, 0.82), rgba(19, 27, 39, 0.76));
+  background: var(--color-surface-panel-alt);
   transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
 }
@@ -879,15 +879,15 @@
 
 .automation-workflow-item.glass-card:hover,
 .automation-workflow-item.glass-card:focus-within {
-  background: linear-gradient(155deg, rgba(57, 170, 121, 0.09), transparent 70%), linear-gradient(180deg, rgba(36, 48, 66, 0.9), rgba(24, 34, 50, 0.84));
+  background: linear-gradient(120deg, rgba(57, 170, 121, 0.12), transparent 80%), var(--color-surface-panel-muted);
   border-color: rgba(57, 170, 121, 0.38);
   transform: translateY(-2px);
   box-shadow: 0 14px 24px rgba(7, 12, 20, 0.3);
 }
 
 .automation-workflow-item.glass-card.selected {
-  border-color: rgba(129, 140, 248, 0.55);
-  background: linear-gradient(180deg, rgba(48, 56, 74, 0.92), rgba(33, 43, 60, 0.85));
+  border-color: rgba(57, 170, 121, 0.55);
+  background: linear-gradient(120deg, rgba(57, 170, 121, 0.18), transparent 85%), var(--color-surface-panel-muted);
   box-shadow: 0 16px 28px rgba(12, 18, 28, 0.32);
 }
 
@@ -956,7 +956,7 @@
 .automation-workflow-item.glass-card.selected .automation-workflow-reorder-btn,
 .automation-workflow-item.glass-card.selected .automation-workflow-run-btn {
   border-color: rgba(129, 140, 248, 0.38);
-  background: color-mix(in srgb, rgba(129, 140, 248, 0.18) 65%, var(--color-surface-panel-soft));
+  background: color-mix(in srgb, var(--color-primary) 16%, var(--color-surface-panel-soft));
 }
 
 .automation-workflow-item--add {
@@ -1189,7 +1189,7 @@
 }
 
 .automation-palette-item {
-  border: 1px dashed var(--color-glass-border-xlight);
+  border: 1px solid var(--color-glass-border-xlight);
   background: var(--color-surface-panel-alt);
   border-radius: 12px;
   padding: 0.625rem;
@@ -1222,6 +1222,7 @@
   justify-content: center;
   width: 1.125rem;
   opacity: 0.9;
+  color: var(--color-warm);
 }
 
 .automation-center {
@@ -1610,7 +1611,8 @@
 }
 
 .automation-node.selected {
-  border-color: var(--color-glass-border-light);
+  border-color: var(--color-warm);
+  box-shadow: 0 0 0 2px rgba(242, 216, 158, 0.16), 0 8px 24px rgba(0, 0, 0, 0.3);
 }
 
 @keyframes automation-run-highlight {
@@ -1816,6 +1818,7 @@
   justify-content: center;
   width: 1.125rem;
   opacity: 0.9;
+  color: var(--color-warm);
 }
 
 .automation-node-body {

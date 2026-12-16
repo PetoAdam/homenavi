@@ -2,10 +2,10 @@
 /* Fills space and centers content */
 
 .weather-widget {
-  --weather-widget-base: rgba(28,34,44,0.68);
+  --weather-widget-base: var(--glass-card-surface);
   background: radial-gradient(
     circle at top left,
-    color-mix(in srgb, var(--color-weather-sun) 22%, transparent),
+    color-mix(in srgb, var(--color-weather-sun) 12%, transparent),
     var(--weather-widget-base)
   );
 }
@@ -45,7 +45,7 @@
 .weather-widget--sun {
   background: radial-gradient(
     circle at top left,
-    color-mix(in srgb, var(--color-weather-sun) 22%, transparent),
+    color-mix(in srgb, var(--color-weather-sun) 12%, transparent),
     var(--weather-widget-base)
   );
 }
@@ -119,7 +119,7 @@
 
 .weather-widget__location-icon {
   font-size: 0.75rem;
-  color: var(--color-primary);
+  color: var(--color-warm);
 }
 
 /* Forecast section */
@@ -158,9 +158,9 @@
 }
 
 .weather-widget__tabs button.active {
-  color: var(--color-white);
-  background: var(--color-primary);
-  border-color: var(--color-primary);
+  color: var(--color-warm);
+  background: var(--color-warm-surface);
+  border-color: rgba(242, 216, 158, 0.28);
 }
 
 .weather-widget__tabs button:hover:not(.active):not(:disabled) {

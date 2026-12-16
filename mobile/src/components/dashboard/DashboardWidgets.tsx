@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path, Polyline } from 'react-native-svg';
 
-import { deviceIcon, statusText, canControl } from '@/components/devices/DeviceComponents';
+import { CommandError, ControlRow, deviceIcon, statusText, canControl } from '@/components/devices/DeviceComponents';
 import { IntegrationWidget } from '@/components/dashboard/IntegrationWidget';
 import { MapWidget } from '@/components/dashboard/MapWidget';
 import { WeatherWidget } from '@/components/dashboard/WeatherWidget';
@@ -12,7 +12,7 @@ import { Button, Card, HnSwitch, Icon, IconBubble, IconName, SkeletonBlock } fro
 import { useAutomationActions } from '@/components/automations/AutomationComponents';
 import { useSession } from '@/state/SessionProvider';
 import { useHomeData } from '@/state/HomeDataProvider';
-import { buildPowerCommand, formatGroupSummary, formatMetricValue } from '@/shared/core';
+import { buildDeviceCommand, buildPowerCommand, deviceControls, formatGroupSummary, formatMetricValue } from '@/shared/core';
 import { colors, spacing } from '@/theme/tokens';
 
 const SettingsContext = createContext<SaveWidgetSettings | undefined>(undefined);
@@ -45,9 +45,41 @@ function DeviceRow({ device }: { device: any }) {
   );
 }
 
+function SingleDevice({ device, settings }: { device: any; settings: any }) {
+  const { commands, offline, sendDeviceCommand } = useHomeData();
+  const command = commands[device.key];
+  const controls = deviceControls(device.raw);
+  const selected = Array.isArray(settings?.controls) ? new Set(settings.controls.map((key: unknown) => String(key).toLowerCase())) : null;
+  const visibleControls = controls.filter((control: any) => !selected || selected.has(String(control.id).toLowerCase()));
+  const power = visibleControls.find((control: any) => control.kind === 'toggle' && ['on', 'power', 'state'].includes(String(control.id).toLowerCase()));
+  const disabled = !canControl({ ...device, power: device.power === 'not-supported' ? 'unknown' : device.power }, command, offline);
+  const state = device.raw?.state && typeof device.raw.state === 'object' ? device.raw.state : {};
+  const capabilities = [...(Array.isArray(device.raw?.capabilities) ? device.raw.capabilities : []), ...(Array.isArray(state.capabilities) ? state.capabilities : [])];
+  const fields = Array.isArray(settings?.fields) ? settings.fields.filter((key: unknown): key is string => typeof key === 'string') : [];
+  const commit = (control: any, value: any) => void sendDeviceCommand(device, buildDeviceCommand(control, value));
+  return (
+    <View>
+      <View style={styles.deviceRow}>
+        <IconBubble name={deviceIcon(device)} tone={device.power === 'on' ? 'warm' : 'primary'} />
+        <View style={styles.flex}><Text numberOfLines={1} style={styles.rowTitle}>{device.name}</Text><Text style={styles.muted}>{statusText(device, command, offline)}</Text></View>
+        {power ? <HnSwitch label={`${device.name} power`} value={Boolean(power.value)} disabled={disabled} busy={command?.status === 'sending' || command?.status === 'queued'} onChange={(value) => commit(power, value)} /> : null}
+      </View>
+      <CommandError device={device} command={command} onRetry={() => void sendDeviceCommand(device, command?.payload)} />
+      <View style={styles.widgetControls}>{visibleControls.filter((control: any) => control !== power).map((control: any) => (
+        <ControlRow key={control.id} device={device} control={control} disabled={disabled} onCommit={commit} />
+      ))}</View>
+      {fields.map((key: string) => {
+        const actualKey = Object.keys(state).find((candidate) => candidate.toLowerCase() === key.toLowerCase()) || key;
+        const { valueText, unit } = formatMetricValue(key, state[actualKey], capabilities);
+        return <View key={key} style={styles.metricRow}><Text style={styles.muted}>{key.replace(/[_-]+/g, ' ')}</Text><Text style={styles.rowTitle}>{valueText ? `${valueText}${unit ? ` ${unit}` : ''}` : '—'}</Text></View>;
+      })}
+    </View>
+  );
+}
+
 function DevicesWidget({ settings, single = false }: { settings: any; single?: boolean }) {
   const { devices, groups } = useHomeData();
-  const ids = single ? [settings?.ers_device_id || settings?.hdp_device_id || settings?.device_id].filter(Boolean) : (Array.isArray(settings?.device_ids) ? settings.device_ids : []);
+  const ids = single ? [settings?.device_id || settings?.ers_device_id || settings?.hdp_device_id].filter(Boolean) : (Array.isArray(settings?.device_ids) ? settings.device_ids : []);
   const selected = ids.map((id: string) => findDevice(devices, id)).filter((device: any, index: number, all: any[]) => device && all.findIndex((other) => other?.key === device.key) === index);
   const groupIds = !single && Array.isArray(settings?.group_ids) ? settings.group_ids : [];
   const selectedGroups = groupIds.map((id: string) => groups.find((group) => group.id === id)).filter((group: any, index: number, all: any[]) => group && all.findIndex((other) => other?.id === group.id) === index);
@@ -55,7 +87,7 @@ function DevicesWidget({ settings, single = false }: { settings: any; single?: b
   return (
     <View>
       <WidgetHeader title={settings?.title || (single ? selected[0]?.name || 'Device' : 'Quick controls')} subtitle={single ? selected[0]?.roomName : `${count} ${count === 1 ? 'control' : 'controls'}`} icon="bulb-outline" />
-      {count ? <>{selected.map((device: any) => <DeviceRow key={`device:${device.key}`} device={device} />)}{selectedGroups.map((group: any) => <GroupRow key={`group:${group.id}`} group={group} />)}</> : <Text style={styles.muted}>{single ? 'Choose a device in widget settings.' : 'Choose devices or groups in widget settings.'}</Text>}
+      {count ? <>{selected.map((device: any) => single ? <SingleDevice key={`device:${device.key}`} device={device} settings={settings} /> : <DeviceRow key={`device:${device.key}`} device={device} />)}{selectedGroups.map((group: any) => <GroupRow key={`group:${group.id}`} group={group} />)}</> : <Text style={styles.muted}>{single ? 'Choose a device in widget settings.' : 'Choose devices or groups in widget settings.'}</Text>}
     </View>
   );
 }
@@ -217,6 +249,8 @@ const styles = StyleSheet.create({
   small: { color: '#d1dce0', fontSize: 12 },
   unit: { color: '#c0cfc4', fontSize: 14, letterSpacing: 0, fontWeight: '600' },
   deviceRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 58, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.07)' },
+  widgetControls: { gap: spacing.md },
+  metricRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm, minHeight: 44, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.07)' },
   rowTitle: { color: colors.text, fontSize: 15, fontWeight: '700' },
   graphValue: { color: colors.text, fontSize: 28, fontWeight: '800', letterSpacing: -1, marginVertical: spacing.sm },
 });

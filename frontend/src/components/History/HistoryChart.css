@@ -25,7 +25,7 @@
 .history-chart-svg {
   width: 100%;
   height: var(--history-chart-height, 11.25rem);
-  background: var(--color-surface-panel-soft);
+  background: var(--color-surface-panel-alt);
   border: 1px solid var(--color-glass-border-xlight);
   border-radius: 14px;
   transition: height 260ms cubic-bezier(0.4, 0, 0.2, 1);
@@ -43,7 +43,7 @@
 
 .history-chart-line {
   fill: none;
-  stroke: var(--color-primary);
+  stroke: var(--color-warm);
   stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -70,7 +70,7 @@
 }
 
 .history-chart-dot {
-  fill: var(--color-primary);
+  fill: var(--color-warm);
   stroke: rgba(0, 0, 0, 0.35);
   stroke-width: 1;
 }

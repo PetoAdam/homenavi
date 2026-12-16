@@ -47,32 +47,7 @@ export default function Map() {
 
           <div className={`hn-canvas-layout map-layout-shell map-layout${c.editEnabled ? ' edit' : ' view'}`}>
             {c.editEnabled ? (
-              <MapDevicePalette
-                ersError={c.ersError}
-                busy={c.busy}
-                devices={c.devicesForPalette}
-                selectedDeviceId={c.selectedDeviceId}
-                setSelectedDeviceId={c.setSelectedDeviceId}
-              />
-            ) : null}
-
-            <div className="hn-canvas-center map-canvas-center">
-              <div
-                className="hn-canvas-surface map-canvas-surface map-canvas"
-                ref={c.canvasRef}
-                onPointerMove={c.handleCanvasPointerMoveCombined}
-                onClick={c.handleCanvasClick}
-                onPointerDown={c.handlePointerDown}
-                onPointerUp={c.handlePointerUp}
-                onPointerCancel={c.handlePointerUp}
-                onContextMenu={c.handleContextMenu}
-                onDrop={c.handleDrop}
-                onDragOver={c.preventDefault}
-                style={{
-                  backgroundSize: `${c.gridSize * (c.view.scale || 1)}px ${c.gridSize * (c.view.scale || 1)}px`,
-                  backgroundPosition: `${c.view.tx}px ${c.view.ty}px`,
-                }}
-              >
+              <div className="map-editor-sidebar map-left">
                 <MapEditorPanel
                   editEnabled={c.editEnabled}
                   mode={c.mode}
@@ -98,7 +73,33 @@ export default function Map() {
                   selectedDeviceId={c.selectedDeviceId}
                   normalizeNumber={c.normalizeNumber}
                 />
+                <MapDevicePalette
+                  ersError={c.ersError}
+                  busy={c.busy}
+                  devices={c.devicesForPalette}
+                  selectedDeviceId={c.selectedDeviceId}
+                  setSelectedDeviceId={c.setSelectedDeviceId}
+                />
+              </div>
+            ) : null}
 
+            <div className="hn-canvas-center map-canvas-center">
+              <div
+                className="hn-canvas-surface map-canvas-surface map-canvas"
+                ref={c.canvasRef}
+                onPointerMove={c.handleCanvasPointerMoveCombined}
+                onClick={c.handleCanvasClick}
+                onPointerDown={c.handlePointerDown}
+                onPointerUp={c.handlePointerUp}
+                onPointerCancel={c.handlePointerUp}
+                onContextMenu={c.handleContextMenu}
+                onDrop={c.handleDrop}
+                onDragOver={c.preventDefault}
+                style={{
+                  backgroundSize: `${c.gridSize * (c.view.scale || 1)}px ${c.gridSize * (c.view.scale || 1)}px`,
+                  backgroundPosition: `${c.view.tx}px ${c.view.ty}px`,
+                }}
+              >
                 <MapDevicePopover
                   expandedDevice={c.expandedDevice}
                   editEnabled={c.editEnabled}
@@ -151,6 +152,8 @@ export default function Map() {
               </div>
             </div>
           </div>
+
+          {!c.editEnabled && c.mapError ? <div role="alert" className="muted">{c.mapError}</div> : null}
 
           {c.editEnabled ? (
             <GlassCard className="map-footer" interactive={false}>

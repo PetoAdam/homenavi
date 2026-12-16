@@ -52,6 +52,14 @@
   margin-top: 0.1rem;
 }
 
+@media (min-width: 641px) and (max-width: 1399px) {
+  .page-header-flat {
+    padding-left: 3.75rem;
+    width: calc(100% - 1.25rem);
+    box-sizing: border-box;
+  }
+}
+
 @media (max-width: 640px) {
   .page-header-flat {
     margin: 0.875rem 0.375rem 0.625rem 0.375rem;

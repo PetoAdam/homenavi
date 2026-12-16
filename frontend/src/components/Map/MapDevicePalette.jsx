@@ -24,9 +24,11 @@ export default function MapDevicePalette({
                 const label = String(d?.displayName || d?.name || id);
                 const selected = selectedDeviceId && selectedDeviceId === id;
                 return (
-                  <div
+                  <button
                     key={id}
+                    type="button"
                     className={`map-palette-item${selected ? ' active' : ''}`}
+                    aria-pressed={Boolean(selected)}
                     draggable
                     onDragStart={(e) => {
                       e.dataTransfer.setData('text/homenavi-device-key', id);
@@ -36,12 +38,12 @@ export default function MapDevicePalette({
                       // On mobile, use click-to-place.
                       setSelectedDeviceId(prev => (prev === id ? '' : id));
                     }}
-                    title={`${label} - Drag to a room (desktop) or tap then tap a room (mobile)`}
+                    title={`${label} - Drag to a room or select it and then select a room`}
                   >
-                    <div className="label">
+                    <span className="label">
                       <span>{label}</span>
-                    </div>
-                  </div>
+                    </span>
+                  </button>
                 );
               })}
             </div>

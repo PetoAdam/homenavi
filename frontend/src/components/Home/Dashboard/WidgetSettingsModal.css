@@ -20,10 +20,10 @@
 }
 
 .widget-settings-modal {
-  background: rgba(18, 26, 38, 0.92);
+  background: rgba(34, 46, 56, 0.97);
   border-radius: 2rem;
   box-shadow: 0 24px 60px rgba(4, 10, 20, 0.45);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--glass-card-border);
   backdrop-filter: blur(36px) saturate(120%);
   -webkit-backdrop-filter: blur(36px) saturate(120%);
   width: 26.25rem;
@@ -34,14 +34,19 @@
   position: relative;
   opacity: 0;
   transform: translateY(32px) scale(0.98);
-  transition: opacity 0.28s cubic-bezier(0.4, 2, 0.6, 1),
-    transform 0.28s cubic-bezier(0.4, 2, 0.6, 1);
+  transition: opacity 0.2s ease-out, transform 0.2s ease-out;
   box-sizing: border-box;
 }
 
 .widget-settings__backdrop.open .widget-settings-modal {
   opacity: 1;
   transform: translateY(0) scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .widget-settings__backdrop, .widget-settings-modal {
+    transition: none;
+  }
 }
 
 /* Close button - matches AuthModal */
@@ -81,9 +86,9 @@
   justify-content: center;
   width: 3rem;
   height: 3rem;
-  background: var(--color-glass-bg-strong);
+  background: var(--color-warm-surface);
   border-radius: 14px;
-  color: var(--color-primary);
+  color: var(--color-warm);
   font-size: 1.3rem;
   flex-shrink: 0;
 }

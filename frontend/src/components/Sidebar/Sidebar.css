@@ -239,13 +239,15 @@
   outline: none;
   cursor: pointer;
   padding: 0.1em 0.2em;
-  transition: color 0.18s, text-shadow 0.18s;
+  transition: opacity 0.18s ease;
   display: inline-block;
 }
-.homenavi-logo-dot { color: var(--color-primary); }
-.homenavi-logo-btn:hover, .homenavi-logo-btn:focus {
-  color: var(--color-primary);
-  text-shadow: 0 2px 8px rgba(57, 170, 121, 0.45);
+.homenavi-logo-dot { color: var(--color-warm); }
+.homenavi-logo-btn:hover {
+  opacity: 0.78;
+}
+.homenavi-logo-btn:active {
+  opacity: 0.65;
 }
 .homenavi-logo-btn:focus-visible {
   outline: 2px solid var(--color-primary-light);
@@ -286,4 +288,10 @@
 .menu-btn:active {
   background: var(--color-secondary-xlight);
   color: var(--color-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar, .sidebar .menu-item, .sidebar .homenavi-logo-btn {
+    transition: none;
+  }
 }

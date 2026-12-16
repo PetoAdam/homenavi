@@ -150,3 +150,12 @@
   display: block;
   margin-bottom: 0.2em;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-card, .dashboard__widget-wrapper .glass-card, .glass-card::before {
+    transition: none;
+  }
+  .glass-card:hover {
+    transform: none;
+  }
+}
