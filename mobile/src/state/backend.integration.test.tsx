@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { request } from 'node:http';
+import { request as httpsRequest } from 'node:https';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -46,6 +47,54 @@ function ScopedProbe() {
   const { profile, user } = useSession();
   return <HomeDataProvider key={`${profile?.id}:${user?.id}`}><Probe /></HomeDataProvider>;
 }
+
+(process.env.HOMENAVI_PUBLIC_TEST_URL ? describe : describe.skip)('mobile session against a deployed HomeNavi server', () => {
+  test('validates the server and reaches sign-in without changing home data', async () => {
+    const url = process.env.HOMENAVI_PUBLIC_TEST_URL || '';
+    expect(new URL(url).protocol).toBe('https:');
+    const nativeFetch = globalThis.fetch;
+    jest.requireMock<{ __store: Map<string, string> }>('expo-secure-store').__store.clear();
+    globalThis.fetch = async (input, init) => new Promise<Response>((resolve, reject) => {
+      const target = typeof input === 'string' || input instanceof URL ? input.toString() : input.url;
+      const headers: Record<string, string> = {};
+      new Headers(init?.headers).forEach((value, key) => { headers[key] = value; });
+      const req = httpsRequest(target, { method: init?.method, headers, signal: init?.signal || undefined }, (response) => {
+        const chunks: Buffer[] = [];
+        response.on('data', (chunk: Buffer) => chunks.push(chunk));
+        response.on('error', reject);
+        response.on('end', () => {
+          const status = response.statusCode || 0;
+          resolve({ status, ok: status >= 200 && status < 300, url: target, text: async () => Buffer.concat(chunks).toString('utf8') } as Response);
+        });
+      });
+      req.on('error', reject);
+      if (typeof init?.body === 'string') req.write(init.body);
+      req.end();
+    });
+    try {
+      function PublicProbe() {
+        const session = useSession();
+        const [validationError, setValidationError] = useState('');
+        return <View>
+          <Text testID="public-status">{session.status}</Text>
+          <Text testID="public-error">{session.error}</Text>
+          <Text testID="public-validation-error">{validationError}</Text>
+          <Pressable accessibilityLabel="Connect to deployed server" onPress={() => {
+            void session.validateServer(url).then((result) => {
+              if (!result.ok || !result.profile) { setValidationError(result.error || 'Validation failed'); return; }
+              return session.confirmServer(result.profile);
+            }).catch((error: unknown) => setValidationError(error instanceof Error ? error.message : 'Connection failed'));
+          }} />
+        </View>;
+      }
+      await render(<SessionProvider><PublicProbe /></SessionProvider>);
+      await waitFor(() => expect(screen.getByTestId('public-status')).toHaveTextContent('needs-server'));
+      await fireEvent.press(screen.getByLabelText('Connect to deployed server'));
+      await waitFor(() => expect(screen.getByTestId('public-status')).toHaveTextContent('needs-login'), { timeout: 15000 });
+      expect(screen.getByTestId('public-validation-error').props.children).toBe('');
+    } finally { globalThis.fetch = nativeFetch; }
+  });
+});
 
 (server && email && password ? describe : describe.skip)('mobile session against isolated HomeNavi services', () => {
   beforeEach(() => {

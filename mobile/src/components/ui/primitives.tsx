@@ -76,19 +76,20 @@ export function Button({ title, onPress, variant = 'primary', icon, disabled, lo
   );
 }
 
-export function Chip({ label, selected, onPress }: { label: string; selected?: boolean; onPress: () => void }) {
+export function Chip({ label, selected, onPress, disabled = false }: { label: string; selected?: boolean; onPress: () => void; disabled?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={({ pressed }) => [styles.chip, selected && styles.chipSelected, pressed && styles.pressed]}>
+    <Pressable accessibilityRole="button" accessibilityState={{ selected, disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.chip, selected && styles.chipSelected, disabled && styles.disabled, pressed && styles.pressed]}>
       <Text style={[styles.chipLabel, selected && styles.chipLabelSelected]}>{label}</Text>
     </Pressable>
   );
 }
 
-export function SearchField(props: TextInputProps & { label: string }) {
+export function SearchField({ label, clearAction, ...props }: TextInputProps & { label: string; clearAction?: () => void }) {
   return (
     <View style={styles.search}>
       <Icon name="search" size={18} color={colors.muted} />
-      <TextInput accessibilityLabel={props.label} placeholderTextColor={colors.muted} autoCapitalize="none" autoCorrect={false} clearButtonMode="while-editing" style={styles.searchInput} {...props} />
+      <TextInput accessibilityLabel={label} placeholderTextColor={colors.muted} autoCapitalize="none" autoCorrect={false} clearButtonMode={clearAction ? 'never' : 'while-editing'} style={styles.searchInput} {...props} />
+      {clearAction && props.value ? <Pressable accessibilityRole="button" accessibilityLabel="Clear search" accessibilityState={{ disabled: props.editable === false }} disabled={props.editable === false} onPress={clearAction} style={styles.searchClear}><Icon name="close-circle" size={19} color={colors.muted} /></Pressable> : null}
     </View>
   );
 }
@@ -204,6 +205,7 @@ export const styles = StyleSheet.create({
   chipLabelSelected: { color: colors.primaryInk },
   search: { minHeight: 46, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceDeep, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md },
   searchInput: { flex: 1, color: colors.text, fontSize: 16, minHeight: 44 },
+  searchClear: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', marginRight: -spacing.md },
   segment: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceDeep },
   segmentItem: { flex: 1, minHeight: 40, borderRadius: radii.sm, alignItems: 'center', justifyContent: 'center' },
   segmentSelected: { backgroundColor: '#42564f' },

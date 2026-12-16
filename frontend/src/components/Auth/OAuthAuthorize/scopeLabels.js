@@ -7,3 +7,7 @@ export const scopeLabels = {
   'home.automation.read': 'View automations',
   'home.automation.execute': 'Run automations',
 };
+
+export function labelForScope(scope) {
+  return scopeLabels[scope] || scope;
+}

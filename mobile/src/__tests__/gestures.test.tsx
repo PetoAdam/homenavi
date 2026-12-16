@@ -12,9 +12,10 @@ import { NavigationVisibilityProvider, useNavigationVisibility } from '@/compone
 import { Screen } from '@/components/ui/Screen';
 import { Sheet } from '@/components/ui/Sheet';
 
+const mockScreenHome = { refresh: jest.fn(), refreshing: false, offline: false, freshness: '', realtimeDisconnected: false };
 jest.mock('expo-router', () => ({ router: { navigate: jest.fn() } }));
 jest.mock('@/state/HomeDataProvider', () => ({
-  useHomeData: () => ({ refresh: jest.fn(), refreshing: false, offline: false, freshness: '' }),
+  useHomeData: () => mockScreenHome,
 }));
 jest.mock('@/state/SessionProvider', () => ({
   useSession: () => ({ status: 'needs-server', defaultServerUrl: '', error: '' }),
@@ -24,6 +25,8 @@ const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top:
 
 beforeEach(() => {
   jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+  mockScreenHome.offline = false;
+  mockScreenHome.realtimeDisconnected = false;
 });
 
 test('a short sheet drag snaps back, while a longer drag dismisses', async () => {
@@ -91,6 +94,16 @@ test('the accessible dismiss action closes a sheet without a close icon', async 
   expect(screen.queryByLabelText('Close Device')).toBeNull();
   await fireEvent(screen.getByRole('header', { name: 'Device' }), 'accessibilityAction', { nativeEvent: { actionName: 'dismiss' } });
   expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+test('a busy sheet cannot be dismissed by its backdrop or accessibility action', async () => {
+  const onClose = jest.fn();
+  await render(<GestureHandlerRootView><SafeAreaProvider initialMetrics={metrics}><Sheet visible title="Saving" dismissDisabled onClose={onClose}><Text>Working</Text></Sheet></SafeAreaProvider></GestureHandlerRootView>);
+  const close = screen.getByLabelText('Close');
+  expect(close.props.accessibilityState.disabled).toBe(true);
+  await fireEvent.press(close);
+  await fireEvent(screen.getByText('Saving'), 'accessibilityAction', { nativeEvent: { actionName: 'dismiss' } });
+  expect(onClose).not.toHaveBeenCalled();
 });
 
 test('dragging across the navigation bar selects the release target', async () => {
@@ -192,4 +205,16 @@ test('the header follows safe-area changes when the device rotates', async () =>
   const style = StyleSheet.flatten(screen.getByTestId('screen-top-bar').props.style);
   expect(style.paddingLeft).toBe(16);
   expect(style.paddingRight).toBe(75);
+});
+
+test('screens can hide realtime warnings without hiding offline warnings', async () => {
+  mockScreenHome.realtimeDisconnected = true;
+  const content = (showRealtime: boolean) => <SafeAreaProvider initialMetrics={metrics}><Screen showRealtime={showRealtime}><Text>Content</Text></Screen></SafeAreaProvider>;
+  const view = await render(content(true));
+  expect(screen.getByText('Live updates disconnected')).toBeTruthy();
+  await view.rerender(content(false));
+  expect(screen.queryByText('Live updates disconnected')).toBeNull();
+  mockScreenHome.offline = true;
+  await view.rerender(content(false));
+  expect(screen.getByText('Offline')).toBeTruthy();
 });

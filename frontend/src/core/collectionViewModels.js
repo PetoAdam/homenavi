@@ -51,6 +51,7 @@ export function formatGroupSummary(group) {
 }
 
 function numericValue(value) {
+  if ((typeof value !== 'number' && typeof value !== 'string') || (typeof value === 'string' && !value.trim())) return null;
   const number = typeof value === 'number' ? value : Number(value);
   return Number.isFinite(number) ? number : null;
 }
@@ -58,7 +59,12 @@ function numericValue(value) {
 function roomTemperature(room, devices) {
   const configured = room?.meta?.map?.temperature_device_id || room?.meta?.temperature_device_id;
   const candidates = devices.filter((device) => device.availability !== 'unavailable' && numericValue(device.raw?.state?.temperature) !== null);
-  const source = configured ? candidates.find((device) => [device.ersId, device.hdpId, device.key].includes(configured)) : (candidates.length === 1 ? candidates[0] : null);
+  const freshness = (device) => {
+    const raw = device.stateUpdatedAt || device.lastSeenAt;
+    const time = typeof raw === 'number' ? (raw < 1e11 ? raw * 1000 : raw) : Date.parse(raw || '');
+    return Number.isFinite(time) ? time : 0;
+  };
+  const source = configured ? candidates.find((device) => [device.ersId, device.hdpId, device.key, ...(device.raw?.hdpIds || [])].includes(configured)) : candidates.reduce((best, device) => !best || freshness(device) > freshness(best) ? device : best, null);
   if (!source) return null;
   return { value: numericValue(source.raw.state.temperature), unit: '°', sourceDeviceId: source.key, updatedAt: source.stateUpdatedAt };
 }
@@ -121,14 +127,17 @@ function describeCron(cron) {
   return 'Scheduled';
 }
 
-function describeTargets(targets) {
+function describeTargets(targets, deviceNames) {
   if (!targets) return 'devices';
   if (targets.selector) return targets.selector.replace(/^(group|tag):/, '');
-  if (Array.isArray(targets.ids)) return targets.ids.length === 1 ? targets.ids[0] : `${targets.ids.length} devices`;
+  if (Array.isArray(targets.ids) && targets.ids.length) {
+    const names = targets.ids.map((id) => deviceNames.get(id) || 'Unknown device');
+    return names.length <= 2 ? names.join(' and ') : `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`;
+  }
   return 'devices';
 }
 
-export function describeAutomationNode(node) {
+export function describeAutomationNode(node, deviceNames = new Map()) {
   const kind = String(node?.kind || '').toLowerCase();
   const data = nodeData(node);
   switch (kind) {
@@ -137,9 +146,9 @@ export function describeAutomationNode(node) {
   case 'trigger.schedule':
     return describeCron(data.cron);
   case 'trigger.device_state':
-    return `When ${data.key || 'device state'} changes`;
+    return `When ${data.targets ? `${describeTargets(data.targets, deviceNames)} ` : ''}${data.key || 'device state'} changes`;
   case 'action.send_command':
-    return `Send ${data.command || data.capability_id || 'command'} to ${describeTargets(data.targets)}`;
+    return `Send ${data.command || data.capability_id || 'command'} to ${describeTargets(data.targets, deviceNames)}`;
   case 'action.integration':
     return `Run ${data.action_id || 'integration action'}`;
   case 'action.notify_email':
@@ -155,20 +164,29 @@ export function describeAutomationNode(node) {
   }
 }
 
-export function toMobileAutomation(workflow, runs = []) {
+export function toMobileAutomation(workflow, runs = [], devices = []) {
   const definition = parseDefinition(workflow);
   const nodes = list(definition.nodes);
   const triggers = nodes.filter((node) => String(node?.kind || '').startsWith('trigger.'));
   const actions = nodes.filter((node) => !String(node?.kind || '').startsWith('trigger.'));
   const hasManual = triggers.some((node) => String(node?.kind || '').toLowerCase() === 'trigger.manual');
   const latestRun = list(runs)[0];
+  const deviceNames = new Map();
+  list(devices).forEach((device) => {
+    const name = device?.name || device?.displayName;
+    if (!name) return;
+    [device.key, device.ersId, device.hdpId, device.commandDeviceId, device.raw?.id, ...(device.raw?.hdpIds || [])].filter(Boolean).forEach((id) => deviceNames.set(id, name));
+  });
+  for (const node of nodes) {
+    for (const id of list(nodeData(node)?.targets?.ids)) if (!deviceNames.has(id)) deviceNames.set(id, 'Unknown device');
+  }
   return {
     id: workflow?.id || '',
     name: workflow?.name || 'Automation',
     enabled: Boolean(workflow?.enabled),
-    triggerSummaries: triggers.map(describeAutomationNode),
+    triggerSummaries: triggers.map((node) => describeAutomationNode(node, deviceNames)),
     triggerKinds: [...new Set(triggers.map((node) => describeAutomationNode(node) === 'Manual' ? 'Manual' : String(node.kind).replace('trigger.', '').replace('_', ' ')))],
-    actionSummaries: actions.map(describeAutomationNode),
+    actionSummaries: actions.map((node) => describeAutomationNode(node, deviceNames)),
     hasManualTrigger: hasManual,
     canRunManually: Boolean(workflow?.enabled) && hasManual,
     latestRun: latestRun ? {

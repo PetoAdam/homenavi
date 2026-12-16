@@ -2,9 +2,8 @@ import React, { useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faSliders } from '@fortawesome/free-solid-svg-icons';
 import GlassCard from '../common/GlassCard/GlassCard';
-import { getControlPresentationOptions, getDisplayPresentationOptions, resolveInputLabel, sanitizeInputKey } from '../common/DeviceControlRenderer/deviceControlUtils';
 import { patchErsDevice } from '../../services/entityRegistryService';
-import { buildPresentationInputs } from '../../utils/groupControls';
+import { presentationOptions } from '../../core/devicePresentationSettings';
 
 const LABELS = {
   toggle: 'Switch', checkbox: 'Checkbox', slider: 'Slider', number: 'Number', stepper: 'Stepper',
@@ -15,21 +14,7 @@ const LABELS = {
 export default function DevicePresentationSettings({ device, accessToken, refresh }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const controls = buildPresentationInputs(device).map(input => ({
-    key: sanitizeInputKey(input), label: resolveInputLabel(input), options: getControlPresentationOptions(input),
-  })).filter(item => item.key && item.options.length);
-  const seen = new Set();
-  const displays = [...(Array.isArray(device?.capabilities) ? device.capabilities : []), ...(Array.isArray(device?.state?.capabilities) ? device.state.capabilities : [])]
-    .map(capability => ({
-      key: capability?.id || capability?.property || capability?.name,
-      label: capability?.name || capability?.property || capability?.id,
-      options: getDisplayPresentationOptions(capability),
-    }))
-    .filter(item => {
-      if (!item.key || !item.options.length || seen.has(item.key)) return false;
-      seen.add(item.key);
-      return true;
-    });
+  const { controls, displays } = presentationOptions(device);
 
   async function save(kind, key, value) {
     if (!accessToken || !device?.ersId) {

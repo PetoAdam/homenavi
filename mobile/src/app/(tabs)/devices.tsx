@@ -203,10 +203,10 @@ export default function DevicesScreen() {
             {['All', ...rooms].map((room) => <Chip key={room} label={room} selected={filters.room === room} onPress={() => setFilters((current) => ({ ...current, room }))} />)}
           </ScrollView>
           </GestureDetector>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Filters${activeCount ? `, ${activeCount} active` : ''}`} onPress={() => setFiltersOpen(true)} style={[styles.filterButton, activeCount > 0 && styles.filterButtonActive]}>
-            <Icon name="options-outline" size={17} color={activeCount ? colors.primaryLight : colors.text} />
-            <Text style={[styles.filterText, activeCount > 0 && { color: colors.primaryLight }]}>Filters{activeCount ? ` · ${activeCount}` : ''}</Text>
-          </Pressable>
+          <View style={styles.filterDivider}><Pressable accessibilityRole="button" accessibilityLabel={`Filters${activeCount ? `, ${activeCount} active` : ''}`} onPress={() => setFiltersOpen(true)} style={[styles.filterButton, activeCount > 0 && styles.filterButtonActive]}>
+            <Icon name="options-outline" size={20} color={activeCount ? colors.primaryLight : colors.text} />
+            {activeCount ? <View style={styles.filterBadge}><Text style={styles.badgeText}>{activeCount}</Text></View> : null}
+          </Pressable></View>
         </View>
       </View>
       <View testID="devices-collection-viewport" style={styles.collectionViewport} onLayout={(event) => { if (event.nativeEvent.layout.width > 0) pageWidth.set(event.nativeEvent.layout.width); }}>
@@ -242,10 +242,12 @@ const styles = StyleSheet.create({
   addButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   tools: { gap: spacing.md, marginTop: spacing.lg },
   filterRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  chips: { gap: spacing.sm, paddingRight: spacing.sm },
-  filterButton: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  chips: { gap: spacing.sm, paddingRight: spacing.md },
+  filterDivider: { borderLeftWidth: 1, borderLeftColor: colors.borderSoft, paddingLeft: spacing.sm },
+  filterButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   filterButtonActive: { borderColor: colors.primary },
-  filterText: { color: colors.text, fontSize: 13, fontWeight: '700' },
+  filterBadge: { position: 'absolute', top: -3, right: -3, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  badgeText: { color: colors.primaryInk, fontSize: 10, fontWeight: '800' },
   count: { color: colors.muted, fontSize: 12, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase', marginTop: spacing.xl, marginBottom: spacing.md },
   filterGroup: { gap: spacing.sm },
   filterLabel: { color: colors.text, fontSize: 15, fontWeight: '700' },

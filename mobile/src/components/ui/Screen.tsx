@@ -11,9 +11,9 @@ import { colors, spacing } from '@/theme/tokens';
 export const TAB_BAR_CLEARANCE = 68;
 const webHorizontalGestureScroll = { flexGrow: 1, touchAction: 'pan-y' as const };
 
-export function Screen({ title, subtitle, children, refreshable = true, showOffline = true, headerAccessory, scrollGesture, horizontalSwipe = false, onScrollMetrics }: { title?: string; subtitle?: string; children: ReactNode; refreshable?: boolean; showOffline?: boolean; headerAccessory?: ReactNode; scrollGesture?: ReturnType<typeof useNativeGesture>; horizontalSwipe?: boolean; onScrollMetrics?: (event: NativeScrollEvent) => void }) {
+export function Screen({ title, subtitle, children, refreshable = true, showOffline = true, showRealtime = true, headerAccessory, scrollGesture, horizontalSwipe = false, onScrollMetrics }: { title?: string; subtitle?: string; children: ReactNode; refreshable?: boolean; showOffline?: boolean; showRealtime?: boolean; headerAccessory?: ReactNode; scrollGesture?: ReturnType<typeof useNativeGesture>; horizontalSwipe?: boolean; onScrollMetrics?: (event: NativeScrollEvent) => void }) {
   const insets = useSafeAreaInsets();
-  const { refresh, refreshing, offline, freshness, usingOfflineCache, missingOfflineDomains, cacheError } = useHomeData();
+  const { refresh, refreshing, offline, freshness, usingOfflineCache, missingOfflineDomains, cacheError, realtimeDisconnected } = useHomeData();
   const reducedMotion = useReducedMotion();
   const { setHidden: setNavigationHidden } = useNavigationVisibility();
   const [translate] = useState(() => new Animated.Value(0));
@@ -57,6 +57,7 @@ export function Screen({ title, subtitle, children, refreshable = true, showOffl
             <Banner icon="cloud-offline-outline" title="Offline" message={`${usingOfflineCache ? 'Showing saved data. Access cannot be reverified until reconnect.' : 'Showing last known data.'} Controls are unavailable. ${freshness}.${usingOfflineCache && missingOfflineDomains?.length ? ' Some saved sections are unavailable.' : ''}`} actionLabel="Try again" onAction={refresh} />
           </View>
         ) : null}
+        {showOffline && showRealtime && !offline && realtimeDisconnected ? <View style={styles.banner}><Banner icon="cloud-offline-outline" title="Live updates disconnected" message="Reconnecting. Displayed device state may be out of date." actionLabel="Refresh" onAction={refresh} /></View> : null}
         {cacheError ? <Text accessibilityRole="alert" style={styles.cacheError}>Offline cache: {cacheError}</Text> : null}
         {title ? (
           <View style={styles.header}>

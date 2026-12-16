@@ -1,7 +1,8 @@
 import React, { forwardRef, useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faBolt, faHouse, faLightbulb, faLayerGroup, faMap, faPlug, faStar, faUsers, faMusic, faCircleInfo } from '@fortawesome/free-solid-svg-icons';
+import { faBolt, faHouse, faLayerGroup, faPlug, faStar, faUsers, faMusic, faCircleInfo } from '@fortawesome/free-solid-svg-icons';
+import { faLightbulb as faLightbulbOutline, faMap as faMapOutline } from '@fortawesome/free-regular-svg-icons';
 import { faSpotify } from '@fortawesome/free-brands-svg-icons';
 import './Sidebar.css';
 import { useAuth } from '../../context/AuthContext';
@@ -65,10 +66,10 @@ const MAIN_GROUP = {
 	header: 'Main',
 	items: [
 		{ name: 'Home', path: '/', icon: <FontAwesomeIcon icon={faHouse} /> },
-		{ name: 'Devices', path: '/devices', icon: <FontAwesomeIcon icon={faLightbulb} /> },
+		{ name: 'Devices', path: '/devices', icon: <FontAwesomeIcon icon={faLightbulbOutline} /> },
 		{ name: 'Groups', path: '/groups', icon: <FontAwesomeIcon icon={faLayerGroup} /> },
 		{ name: 'Automation', path: '/automation', icon: <FontAwesomeIcon icon={faBolt} /> },
-		{ name: 'Map', path: '/map', icon: <FontAwesomeIcon icon={faMap} /> },
+		{ name: 'Map', path: '/map', icon: <FontAwesomeIcon icon={faMapOutline} /> },
 	],
 };
 
@@ -158,7 +159,7 @@ const Sidebar = forwardRef(function Sidebar({ menuOpen, setMenuOpen, isPermanent
 					tabIndex={0}
 					type="button"
 				>
-					homenavi
+					homenavi<span className="homenavi-logo-dot" aria-hidden="true">.</span>
 				</button>
 			</div>
 			<nav className="flex-1 px-1 flex flex-col gap-2" style={{ overflowY: 'auto', overflowX: 'hidden' }}>

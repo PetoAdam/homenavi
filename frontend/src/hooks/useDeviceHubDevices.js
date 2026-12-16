@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { getSharedMqttConnection } from '../services/realtime/sharedMqtt';
+import { applyDeviceRealtimeMessage, COMMAND_RESULT_PREFIX, EVENT_PREFIX, HDP_ROOT, METADATA_PREFIX, STATE_PREFIX } from '../core/realtime/deviceEvents';
 import { clearStaleResourceCache, readStaleResourceCache, writeStaleResourceCache } from '../utils/staleResourceCache';
 import { apiPaths } from '../core/api/apiPaths';
 import { createDeviceHubConnectionInitialState, deviceHubConnectionReducer } from './deviceHubConnectionReducer';
 import {
-  isCanonicalZigbeeId,
   safeParseJSON,
   normalizeDescription,
-  normalizeDeviceId,
   computeStats,
   normalizeDeviceConfiguration,
   normalizeTimestampMs,
@@ -21,13 +20,8 @@ import {
 export { normalizeDeviceConfiguration, normalizeTimestampMs, resolveRestStateUpdatedAt, mergeMetadataRecord, mergeStateRecord };
 
 const HDP_SCHEMA = 'hdp.v1';
-const HDP_ROOT = 'homenavi/hdp/';
-const METADATA_PREFIX = `${HDP_ROOT}device/metadata/`;
-const STATE_PREFIX = `${HDP_ROOT}device/state/`;
-const EVENT_PREFIX = `${HDP_ROOT}device/event/`;
 const PAIRING_PREFIX = `${HDP_ROOT}pairing/progress/`;
 const COMMAND_PREFIX = `${HDP_ROOT}device/command/`;
-const COMMAND_RESULT_PREFIX = `${HDP_ROOT}device/command_result/`;
 const REALTIME_PATH = '/ws/hdp';
 const REALTIME_SUBSCRIPTION_FILTERS = [
   METADATA_PREFIX + '#',
@@ -553,91 +547,11 @@ export default function useDeviceHubDevices(options = {}) {
       return;
     }
 
-    if (topic.startsWith(METADATA_PREFIX)) {
-      const data = safeParseJSON(payload);
-      if (!data || typeof data !== 'object') return;
-      const norm = normalizeDeviceId(data.device_id || data.deviceId || topic.slice(METADATA_PREFIX.length));
-      const mapKey = norm.hdpId || '';
-      if (!mapKey) return;
-
-      if (String(mapKey).startsWith('zigbee/') && !isCanonicalZigbeeId(mapKey)) {
-        return;
-      }
-
-      const prev = devicesRef.current.get(mapKey) || {};
-      const merged = mergeMetadataRecord(prev, data, mapKey, norm.protocol);
-      devicesRef.current.set(mapKey, merged);
-      schedulePublish();
-      return;
-    }
-
-    if (topic.startsWith(EVENT_PREFIX)) {
-      const data = safeParseJSON(payload);
-      if (!data || typeof data !== 'object') return;
-      const norm = normalizeDeviceId(data.device_id || data.deviceId || topic.slice(EVENT_PREFIX.length));
-      const mapKey = norm.hdpId || '';
-      if (!mapKey) return;
-      if (data.event === 'device_removed') {
-        const removed = devicesRef.current.delete(mapKey);
-        if (removed) {
-          schedulePublish();
-        }
-      }
-      return;
-    }
-
-    if (topic.startsWith(COMMAND_RESULT_PREFIX)) {
-      const data = safeParseJSON(payload) || {};
-      const norm = normalizeDeviceId(data.device_id || data.deviceId || topic.slice(COMMAND_RESULT_PREFIX.length));
-      const mapKey = norm.hdpId || '';
-      if (!mapKey) return;
-      const result = {
-        corr: data.corr || data.correlation_id || '',
-        success: typeof data.success === 'boolean' ? data.success : true,
-        status: data.status || '',
-        error: data.error || null,
-        origin: data.origin || '',
-        terminal: data.terminal === true,
-        ts: data.ts || Date.now(),
-      };
-      const prev = devicesRef.current.get(mapKey) || {};
-      const prevResult = prev.__lastCommandResult || null;
-      const shouldKeepPrev = prevResult
-        && prevResult.origin === 'device-hub'
-        && result.origin !== 'device-hub'
-        && prevResult.corr
-        && prevResult.corr === result.corr;
-      devicesRef.current.set(mapKey, {
-        ...prev,
-        id: mapKey,
-        mapKey,
-        device_id: mapKey,
-        externalId: mapKey,
-        hdpId: mapKey,
-        __lastCommandResult: shouldKeepPrev ? prevResult : result,
-      });
-      schedulePublish();
-      return;
-    }
-
     if (topic.startsWith(STATE_PREFIX)) {
       markRealtimeMetric('firstStateReceivedMs');
       dispatchConnection({ type: 'set-first-state-received', value: true });
-      const stateEnvelope = safeParseJSON(payload) || {};
-      const norm = normalizeDeviceId(stateEnvelope.device_id || topic.slice(STATE_PREFIX.length));
-      const mapKey = norm.hdpId || '';
-      if (!mapKey) return;
-
-      if (String(mapKey).startsWith('zigbee/') && !isCanonicalZigbeeId(mapKey)) {
-        return;
-      }
-
-      const prev = devicesRef.current.get(mapKey) || {};
-      const merged = mergeStateRecord(prev, mapKey, stateEnvelope);
-      if (!merged) return;
-      devicesRef.current.set(mapKey, merged);
-      schedulePublish();
     }
+    if (applyDeviceRealtimeMessage(devicesRef.current, topic, payload)?.changed) schedulePublish();
   }, [markRealtimeMetric, schedulePublish]);
 
   useEffect(() => {

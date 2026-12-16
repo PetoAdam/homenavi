@@ -10,7 +10,7 @@ import { colors, spacing } from '@/theme/tokens';
 
 const spring = { damping: 32, stiffness: 340, mass: 0.9 };
 
-export function Sheet({ visible, title, subtitle, onClose, children }: { visible: boolean; title: string; subtitle?: string; onClose: () => void; children: ReactNode }) {
+export function Sheet({ visible, title, subtitle, onClose, children, dismissDisabled = false }: { visible: boolean; title: string; subtitle?: string; onClose: () => void; children: ReactNode; dismissDisabled?: boolean }) {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const reducedMotion = useReducedMotion();
@@ -34,7 +34,7 @@ export function Sheet({ visible, title, subtitle, onClose, children }: { visible
   }, [visible, height, reducedMotion, offset, closing, scrollY]);
 
   const dismiss = () => {
-    if (closing.get()) return;
+    if (dismissDisabled || closing.get()) return;
     if (reducedMotion) {
       onClose();
       return;
@@ -47,6 +47,7 @@ export function Sheet({ visible, title, subtitle, onClose, children }: { visible
 
   const pan = usePanGesture({
     testID: 'sheet-pan',
+    enabled: !dismissDisabled,
     simultaneousWith: nativeScroll,
     activeOffsetY: [-12, 8],
     failOffsetX: [-18, 18],
@@ -92,14 +93,14 @@ export function Sheet({ visible, title, subtitle, onClose, children }: { visible
       <GestureHandlerRootView style={styles.root}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.overlay}>
           <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.backdrop, backdropStyle]} />
-          <Pressable accessibilityRole="button" accessibilityLabel="Close" style={StyleSheet.absoluteFill} onPress={dismiss} />
+          <Pressable accessibilityRole="button" accessibilityLabel="Close" accessibilityState={{ disabled: dismissDisabled }} disabled={dismissDisabled} style={StyleSheet.absoluteFill} onPress={dismiss} />
           <GestureDetector gesture={pan}>
             <Animated.View testID="sheet-panel" accessibilityViewIsModal onAccessibilityEscape={dismiss} style={[styles.sheet, { paddingBottom: insets.bottom + spacing.xxl, paddingLeft: insets.left + spacing.xl, paddingRight: insets.right + spacing.xl }, sheetStyle]}>
               <View testID="sheet-header" onLayout={(event) => headerHeight.set(event.nativeEvent.layout.height + spacing.sm)}>
                 <View style={styles.handle} />
                 <View style={styles.head}>
                   <View style={styles.headCopy}>
-                    <Text accessibilityRole="header" accessibilityHint="Swipe down to dismiss, or use the close action." accessibilityActions={[{ name: 'dismiss', label: 'Close' }]} onAccessibilityAction={(event) => { if (event.nativeEvent.actionName === 'dismiss') dismiss(); }} style={styles.title}>{title}</Text>
+                    <Text accessibilityRole="header" accessibilityHint={dismissDisabled ? 'Please wait for the current action to finish.' : 'Swipe down to dismiss, or use the close action.'} accessibilityActions={dismissDisabled ? [] : [{ name: 'dismiss', label: 'Close' }]} onAccessibilityAction={(event) => { if (event.nativeEvent.actionName === 'dismiss') dismiss(); }} style={styles.title}>{title}</Text>
                     {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
                   </View>
                 </View>

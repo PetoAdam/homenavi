@@ -9,11 +9,16 @@ function toBase64Url(value: string) {
 }
 
 function bytesToBase64Url(bytes: Uint8Array) {
-  let binary = '';
-  bytes.forEach((byte) => {
-    binary += String.fromCharCode(byte);
-  });
-  return toBase64Url(globalThis.btoa(binary));
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  let encoded = '';
+  for (let index = 0; index < bytes.length; index += 3) {
+    const first = bytes[index], second = bytes[index + 1], third = bytes[index + 2];
+    encoded += alphabet[first >> 2];
+    encoded += alphabet[((first & 3) << 4) | ((second ?? 0) >> 4)];
+    if (second !== undefined) encoded += alphabet[((second & 15) << 2) | ((third ?? 0) >> 6)];
+    if (third !== undefined) encoded += alphabet[third & 63];
+  }
+  return encoded;
 }
 
 export async function createPkcePair() {
@@ -31,11 +36,15 @@ export function supportsMobileGoogleSignIn() {
 }
 
 export function parseGoogleCallback(value: string) {
-  let url: URL;
-  try { url = new URL(value); } catch { return null; }
-  if (url.protocol !== 'homenavi:' || url.hostname !== 'auth' || url.pathname !== '/callback' || url.username || url.password || url.port || url.hash) return null;
-  const codes = url.searchParams.getAll('code');
-  const errors = url.searchParams.getAll('error');
-  if (codes.length > 1 || errors.length > 1 || (codes.length && errors.length) || (!codes[0] && !errors[0])) return null;
-  return { code: codes[0] || '', error: errors[0] || '' };
+  const match = /^homenavi:\/\/auth\/callback\?([^#]*)$/i.exec(value);
+  if (!match) return null;
+  try {
+    const params = new URLSearchParams(match[1]);
+    const codes = params.getAll('code');
+    const errors = params.getAll('error');
+    if (codes.length > 1 || errors.length > 1 || (codes.length && errors.length) || (!codes[0] && !errors[0])) return null;
+    return { code: codes[0] || '', error: errors[0] || '' };
+  } catch {
+    return null;
+  }
 }

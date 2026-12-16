@@ -1,6 +1,6 @@
 .glass-card {
   background: var(--glass-card-surface);
-  border-radius: 1.5rem;
+  border-radius: 1.25rem;
   box-shadow: var(--glass-card-shadow);
   backdrop-filter: blur(36px) saturate(120%);
   -webkit-backdrop-filter: blur(36px) saturate(120%);
@@ -78,8 +78,8 @@
 
 .glass-card:hover {
   border-color: rgba(57, 170, 121, 0.38);
-  transform: translateY(-1px) scale(1.01);
-  filter: brightness(1.05) saturate(1.07);
+  transform: translateY(-1px);
+  filter: brightness(1.03);
 }
 
 /* Disable hover effects when explicit no-hover modifier is set */

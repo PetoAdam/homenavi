@@ -490,6 +490,23 @@ export function intersectSharedInputs(devices) {
   return { inputs: sharedInputs, values: sharedValues, mixedKeys, mixedAnnotations };
 }
 
+export function isSharedControlValueValid(input, value) {
+  if (!input || typeof input !== 'object') return false;
+  if (input.type === 'toggle') return typeof value === 'boolean';
+  if (input.type === 'select') return arrayOrEmpty(input.options).some(option => String(option.value) === String(value));
+  if (input.type === 'slider' || input.type === 'number') {
+    if (typeof value !== 'number' || !Number.isFinite(value)) return false;
+    const range = input.range || {};
+    if ((Number.isFinite(range.min) && value < range.min) || (Number.isFinite(range.max) && value > range.max)) return false;
+    if (Number.isFinite(range.step) && range.step > 0) {
+      const position = (value - (Number.isFinite(range.min) ? range.min : 0)) / range.step;
+      if (Math.abs(position - Math.round(position)) > 1e-8) return false;
+    }
+    return !arrayOrEmpty(range.except).some(excluded => typeof excluded === 'number' && Math.abs(excluded - value) <= Number.EPSILON * Math.max(1, Math.abs(value), Math.abs(excluded)) * 4);
+  }
+  return (input.type === 'color' || input.type === 'text') && typeof value === 'string';
+}
+
 function valuesEqual(left, right) {
   if (left === right) return true;
   if (typeof left === 'object' || typeof right === 'object') {

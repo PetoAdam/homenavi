@@ -56,6 +56,22 @@ test('weather details use actual forecast and retain it offline', async () => {
   expect(mockWeather).toHaveBeenCalledTimes(1);
 });
 
+test('weather detail presents all available hours and daily temperatures', async () => {
+  mockWeather.mockResolvedValueOnce({
+    city: 'Paris',
+    current: { temp_c: 20, hi_c: 22, lo_c: 10, desc: 'Cloudy', icon: 'cloud' },
+    daily: Array.from({ length: 24 }, (_, hour) => ({ hour, temp_c: hour, icon: 'sun' })),
+    weekly: [{ day: 'Monday', temp_c: 18, icon: 'rain' }, { day: 'Tuesday', temp_c: 19, icon: 'sun' }],
+  });
+  await render(<WeatherWidget settings={{ city: 'Paris' }} />);
+  await waitFor(() => expect(screen.getByText('Cloudy')).toBeTruthy());
+  await fireEvent.press(screen.getByLabelText('Open weather details'));
+  expect(screen.getByText('23:00')).toBeTruthy();
+  expect(screen.getByText('Monday')).toBeTruthy();
+  expect(screen.getByText('Tuesday')).toBeTruthy();
+  expect(screen.getByText('18°C')).toBeTruthy();
+});
+
 test('widget settings icon opens settings and keeps a 44-point target', async () => {
   const save = jest.fn(async (_id: string, _settings: Record<string, unknown>) => ({ ok: true }));
   await render(<DashboardWidget item={{ instanceId: 'weather-1', widgetType: 'homenavi.weather', settings: { city: 'Paris' } }} editing={false} onSaveSettings={save} />);

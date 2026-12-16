@@ -5,7 +5,7 @@ const ok = (data: any, status = 200): ApiResult => ({ success: true, status, dat
 const fail = (status: number, error: string): ApiResult => ({ success: false, status, data: { error }, error });
 const now = () => new Date().toISOString();
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value));
-type DemoDevice = { id: string; name: string; room_id: string; meta: { map: { x: number | null; y: number | null; favorite_fields: string[] } }; tags: { id: string; slug: string; name: string }[]; hdp_external_ids: string[] };
+type DemoDevice = { id: string; name: string; room_id: string; meta: { map: { x: number | null; y: number | null; favorite_fields: string[] }; presentation?: Record<string, Record<string, string>> }; tags: { id: string; slug: string; name: string }[]; hdp_external_ids: string[] };
 
 const lightCapabilities = (temperatureRange = true) => [
   { id: 'on', property: 'on', name: 'Power', kind: 'binary', value_type: 'boolean', access: { read: true, write: true } },
@@ -95,7 +95,10 @@ function createDemoState() {
       },
     },
   };
-  return { hdpDevices, ersDevices, groups, rooms, workflows, runs, dashboard };
+  const tags = [...new Map(ersDevices.flatMap((device) => device.tags).map((item) => [item.id, item])).values()];
+  const user = { id: 'demo-user', first_name: 'Alex', last_name: 'Demo', user_name: 'alex', email: 'alex@example.com', role: 'admin', email_confirmed: true, lockout_enabled: false, two_factor_enabled: false, two_factor_type: '', profile_picture_url: '' };
+  const users = [user, { id: 'demo-resident', first_name: 'Jamie', last_name: 'Demo', user_name: 'jamie', email: 'jamie@example.com', role: 'resident', email_confirmed: true, lockout_enabled: false, two_factor_enabled: false, two_factor_type: '', profile_picture_url: '' }];
+  return { hdpDevices, ersDevices, groups, rooms, tags, workflows, runs, dashboard, user, users };
 }
 
 export const DEMO_SERVER_URL = 'demo://homenavi';
@@ -113,8 +116,69 @@ export function createDemoClient(): HomenaviClient & { reset: () => void } {
     requestPasswordReset: async () => fail(404, 'Password reset is not available in the demo home.'),
     exchangeGoogleMobileCode: async () => fail(404, 'Google sign-in is not available in the demo home.'),
     logout: async () => ok({}),
-    getMe: async () => ok({ id: 'demo-user', first_name: 'Alex', user_name: 'alex', email: 'alex@example.com', role: 'admin' }),
+    getMe: async () => ok(clone(state.user)),
+    patchUser: async (id, patch) => {
+      if (id !== state.user.id) return fail(404, 'User not found.');
+      if (!patch.first_name.trim() || !patch.last_name.trim()) return fail(400, 'First and last names are required.');
+      state.user.first_name = patch.first_name.trim();
+      state.user.last_name = patch.last_name.trim();
+      return ok(clone(state.user));
+    },
+    listUsers: async ({ q, page, pageSize }) => {
+      const query = q.trim().toLowerCase();
+      const users = state.users.filter((item) => [item.first_name, item.last_name, item.user_name, item.email].some((value) => value.toLowerCase().includes(query)));
+      return ok({ users: clone(users.slice((page - 1) * pageSize, page * pageSize)), page, page_size: pageSize, total: users.length, total_pages: Math.ceil(users.length / pageSize) });
+    },
+    setUserRole: async (id, role) => {
+      const item = state.users.find((candidate) => candidate.id === id);
+      if (!item) return fail(404, 'User not found.');
+      item.role = role;
+      return ok({ status: 'ok' });
+    },
+    setUserLockout: async (id, lock) => {
+      const item = state.users.find((candidate) => candidate.id === id);
+      if (!item) return fail(404, 'User not found.');
+      if (id === state.user.id) return fail(400, 'The demo account cannot be locked.');
+      item.lockout_enabled = lock;
+      return ok({ status: 'ok' });
+    },
+    generateAvatar: async () => fail(400, 'Avatar generation is unavailable in the demo home.'),
+    uploadProfilePicture: async () => fail(400, 'Photo uploads are unavailable in the demo home.'),
+    requestEmailVerification: async () => fail(400, 'Account security is unavailable in the demo home.'),
+    confirmEmailVerification: async () => fail(400, 'Account security is unavailable in the demo home.'),
+    setupTwoFactor: async () => fail(400, 'Account security is unavailable in the demo home.'),
+    cancelTwoFactorSetup: async () => fail(400, 'Account security is unavailable in the demo home.'),
+    requestTwoFactorEmail: async () => fail(400, 'Account security is unavailable in the demo home.'),
+    verifyTwoFactor: async () => fail(400, 'Account security is unavailable in the demo home.'),
+    disableTwoFactor: async () => fail(400, 'Account security is unavailable in the demo home.'),
+    changePassword: async () => fail(400, 'Account security is unavailable in the demo home.'),
+    listOAuthConsents: async () => ok({ consents: [] }),
+    revokeOAuthConsent: async () => fail(404, 'Connected application not found.'),
     listDevices: async () => ok(clone(state.hdpDevices)),
+    reconfigureDevice: async () => fail(400, 'Maintenance is unavailable in the demo home.'),
+    setDeviceIcon: async (id, icon) => {
+      const device = findHdp(id);
+      if (!device) return fail(404, 'Device not found.');
+      device.icon = icon;
+      return ok(clone(device));
+    },
+    deleteDevice: async (id) => {
+      if (!findHdp(id)) return fail(404, 'Device not found.');
+      state.hdpDevices = state.hdpDevices.filter((device) => device.device_id !== id);
+      const removedIds = new Set<string>();
+      state.ersDevices.forEach((device) => {
+        if (!device.hdp_external_ids.includes(id)) return;
+        device.hdp_external_ids = device.hdp_external_ids.filter((binding) => binding !== id);
+        if (!device.hdp_external_ids.length) removedIds.add(device.id);
+      });
+      state.ersDevices = state.ersDevices.filter((device) => !removedIds.has(device.id));
+      state.groups.forEach((group) => {
+        group.devices = group.devices.filter((device) => !removedIds.has(device.id));
+        group.device_ids = group.device_ids.filter((deviceId) => !removedIds.has(deviceId));
+        group.hdp_external_ids = group.hdp_external_ids.filter((binding) => binding !== id);
+      });
+      return ok({ deleted: true });
+    },
     sendDeviceCommand: async (deviceId: string, payload: any) => {
       const device = findHdp(deviceId);
       if (!device) return fail(404, 'device not found');
@@ -141,6 +205,14 @@ export function createDemoClient(): HomenaviClient & { reset: () => void } {
       item.hdp_external_ids = [...ids];
       return ok(clone(item));
     },
+    setErsDeviceTags: async (id, ids) => {
+      const item = state.ersDevices.find((device) => device.id === id);
+      if (!item) return fail(404, 'Device not found.');
+      const selected = ids.map((tagId) => state.tags.find((tag) => tag.id === tagId));
+      if (selected.some((tag) => !tag)) return fail(400, 'Tag not found.');
+      item.tags = selected.filter((tag): tag is NonNullable<typeof tag> => Boolean(tag));
+      return ok(clone(item));
+    },
     listErsGroups: async () => ok(clone(state.groups)),
     createErsGroup: async ({ name, device_ids }) => {
       if (!name.trim()) return fail(400, 'Group name is required.');
@@ -165,11 +237,42 @@ export function createDemoClient(): HomenaviClient & { reset: () => void } {
     patchErsDevice: async (id, patch: any) => {
       const device = state.ersDevices.find((item) => item.id === id);
       if (!device) return fail(404, 'Device not found.');
-      if (patch.room_id !== undefined) device.room_id = patch.room_id;
+      if (patch.name !== undefined) {
+        if (typeof patch.name !== 'string' || !patch.name.trim()) return fail(400, 'Device name is required.');
+        device.name = patch.name.trim();
+      }
+      if (patch.room_id !== undefined) device.room_id = patch.room_id || '';
       if (patch.meta?.map) device.meta = { ...device.meta, map: { ...device.meta.map, ...clone(patch.meta.map) } };
+      if (patch.meta?.presentation) {
+        const presentation = clone(device.meta.presentation || {});
+        for (const [kind, entries] of Object.entries(patch.meta.presentation)) {
+          const section = { ...(presentation[kind] || {}) };
+          for (const [key, value] of Object.entries(entries as Record<string, string | null>)) {
+            if (value === null) delete section[key];
+            else section[key] = value;
+          }
+          presentation[kind] = section;
+        }
+        device.meta = { ...device.meta, presentation };
+      }
       return ok(clone(device));
     },
-    listErsTags: async () => ok([]),
+    listErsTags: async () => ok(clone(state.tags)),
+    createErsTag: async ({ name }) => {
+      const trimmed = name.trim();
+      if (!trimmed) return fail(400, 'Tag name is required.');
+      const slug = trimmed.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      if (!slug || state.tags.some((tag) => tag.slug === slug)) return fail(400, 'Tag already exists or its name is invalid.');
+      const tag = { id: `tag-${Date.now()}`, slug, name: trimmed };
+      state.tags.push(tag);
+      return ok(clone(tag), 201);
+    },
+    deleteErsTag: async (id) => {
+      if (!state.tags.some((tag) => tag.id === id)) return fail(404, 'Tag not found.');
+      state.tags = state.tags.filter((tag) => tag.id !== id);
+      state.ersDevices.forEach((device) => { device.tags = device.tags.filter((tag) => tag.id !== id); });
+      return ok({ deleted: true });
+    },
     getDashboard: async () => ok(clone(state.dashboard)),
     updateDashboard: async (layoutVersion: number, doc: any) => {
       if (layoutVersion !== state.dashboard.layout_version) return fail(409, 'dashboard version conflict');
@@ -177,13 +280,20 @@ export function createDemoClient(): HomenaviClient & { reset: () => void } {
       return ok(clone(state.dashboard));
     },
     getWidgetCatalog: async () => ok([]),
-    getWeather: async () => ok({ city: 'Budapest', current: { temp_c: 22, hi_c: 24, lo_c: 16, desc: 'Partly cloudy', icon: 'cloud_sun' }, daily: [{ hour: 15, temp_c: 23, icon: 'sun' }, { hour: 18, temp_c: 21, icon: 'cloud_sun' }, { hour: 21, temp_c: 18, icon: 'cloud' }], weekly: [] }),
-    listStatePoints: async (deviceId: string) => {
+    getWeather: async () => ok({ city: 'Budapest', current: { temp_c: 22, hi_c: 24, lo_c: 16, desc: 'Partly cloudy', icon: 'cloud_sun' }, daily: [{ hour: 15, temp_c: 23, icon: 'sun' }, { hour: 18, temp_c: 21, icon: 'cloud_sun' }, { hour: 21, temp_c: 18, icon: 'cloud' }, { hour: 0, temp_c: 17, icon: 'cloud' }, { hour: 3, temp_c: 16, icon: 'cloud' }, { hour: 6, temp_c: 17, icon: 'sun' }], weekly: [{ day: 'Today', temp_c: 24, icon: 'cloud_sun' }, { day: 'Tomorrow', temp_c: 23, icon: 'sun' }, { day: 'Wednesday', temp_c: 21, icon: 'rain' }, { day: 'Thursday', temp_c: 22, icon: 'cloud_sun' }, { day: 'Friday', temp_c: 24, icon: 'sun' }, { day: 'Saturday', temp_c: 25, icon: 'sun' }, { day: 'Sunday', temp_c: 22, icon: 'cloud' }] }),
+    listStatePoints: async (deviceId: string, params: Record<string, unknown> = {}) => {
       const device = findHdp(deviceId);
       if (!device) return ok({ points: [] });
-      const start = Date.now() - 24 * 3600_000;
-      const points = Array.from({ length: 25 }, (_, index) => ({ ts: new Date(start + index * 3600_000).toISOString(), payload: { state: { temperature: Math.round((19.4 + Math.sin(index / 4) * 1.2 + index * 0.06) * 10) / 10 } } }));
-      return ok({ points });
+      const { from, to, limit, order } = params;
+      if ((from != null && typeof from !== 'string') || (to != null && typeof to !== 'string')) return fail(400, 'Invalid history range.');
+      const start = from ? Date.parse(from) : -Infinity;
+      const end = to ? Date.parse(to) : Infinity;
+      if (Number.isNaN(start) || Number.isNaN(end)) return fail(400, 'Invalid history range.');
+      const now = Date.now();
+      const points = Array.from({ length: 169 }, (_, index) => ({ ts: new Date(now - (168 - index) * 3600_000).toISOString(), payload: { state: clone(device.state) } }))
+        .filter((point) => { const time = Date.parse(point.ts); return time >= start && time <= end; });
+      if (order === 'desc') points.reverse();
+      return ok({ points: points.slice(0, typeof limit === 'number' && limit > 0 ? Math.min(limit, 10000) : 10000) });
     },
     listWorkflows: async () => ok({ workflows: clone(state.workflows) }),
     createWorkflow: async ({ name, definition }) => {

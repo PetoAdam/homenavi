@@ -57,9 +57,9 @@ function ServerSetup() {
 
   return (
     <AuthShell>
-      <IconBubble name="home-outline" />
+      <View style={styles.setupIntro}><IconBubble name="home-outline" /><Text style={styles.step}>STEP 1 OF 2 · YOUR SERVER</Text></View>
       <Text accessibilityRole="header" style={styles.title}>Connect to your home</Text>
-      <Text style={styles.lead}>Enter the address you use for HomeNavi. The app checks that it is a compatible HomeNavi server before sign-in.</Text>
+      <Text style={styles.lead}>Your home, your server. Enter your HomeNavi address and we&apos;ll check the connection before you sign in.</Text>
       {candidate ? (
         <Card style={styles.confirm}>
           <View style={styles.row}><Icon name="shield-checkmark-outline" color={colors.primaryLight} /><Text style={styles.confirmTitle}>{candidate.displayName}</Text></View>
@@ -71,10 +71,12 @@ function ServerSetup() {
           <Button title="Choose another address" variant="text" onPress={() => setCandidate(null)} />
         </Card>
       ) : (
-        <View style={styles.form}>
+        <Card tone="deep" style={styles.setupCard}>
+          <Text style={styles.optionTitle}>Your server</Text>
+          <Text style={styles.muted}>Use the address you normally open in your browser.</Text>
           <Field label="Server address" value={address} onChangeText={(value) => { setAddress(value); setError(''); }} placeholder="https://home.example.com" autoCapitalize="none" autoCorrect={false} keyboardType="url" textContentType="URL" returnKeyType="go" onSubmitEditing={() => void submit()} hint="Use the full https:// address of your HomeNavi server." error={error} />
           <Button title="Continue" icon="arrow-forward" loading={busy} disabled={!address.trim()} onPress={() => void submit()} />
-        </View>
+        </Card>
       )}
       <View style={styles.divider}><View style={styles.line} /><Text style={styles.muted}>or</Text><View style={styles.line} /></View>
       <Pressable accessibilityRole="button" accessibilityHint="Opens a sample home with example devices. No server is contacted." onPress={() => { void connectDemoServer().catch((reason) => setError(reason instanceof Error ? reason.message : 'Demo home could not be opened.')); }} style={({ pressed }) => [styles.option, pressed && styles.pressed]}>
@@ -82,7 +84,7 @@ function ServerSetup() {
         <View style={styles.flex}><Text style={styles.optionTitle}>Explore the demo home</Text><Text style={styles.muted}>Try HomeNavi with sample devices. Nothing is sent to a server.</Text></View>
         <Icon name="chevron-forward" color={colors.muted} />
       </Pressable>
-      <Text style={styles.note}>Local network discovery needs a HomeNavi discovery advertiser and is not enabled in this build. Enter the address manually.</Text>
+      <View style={styles.discoveryNote}><Icon name="scan-outline" size={18} color={colors.muted} /><Text style={[styles.note, styles.flex]}>On a local network, connect to the same network as your server and enter its address above.</Text></View>
     </AuthShell>
   );
 }
@@ -130,7 +132,7 @@ function SignIn() {
           <Button title="Sign in" icon="arrow-forward" loading={busy === 'password'} disabled={!email.trim() || !password} onPress={() => void run('password', () => signIn(email, password))} />
         </View>
       ) : null}
-      {!profile?.demo && auth?.google ? supportsMobileGoogleSignIn() ? <Button title="Continue with Google" icon="logo-google" variant="secondary" loading={busy === 'google'} onPress={() => void run('google', signInWithGoogle)} /> : <Text style={styles.muted}>Google sign-in requires a HomeNavi development or release build; it is unavailable in Expo Go and the web preview.</Text> : null}
+      {!profile?.demo && auth?.google ? supportsMobileGoogleSignIn() ? <Button title="Continue with Google" icon="logo-google" variant="secondary" loading={busy === 'google'} onPress={() => void run('google', signInWithGoogle)} /> : <Text style={styles.muted}>Google sign-in is unavailable on this device. Choose another sign-in method if offered.</Text> : null}
       {error || sessionError ? <Text accessibilityRole="alert" style={styles.error}>{error || sessionError}</Text> : null}
       {notice ? <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text> : null}
       {!profile?.demo && !auth?.password && !auth?.google ? <Text style={styles.error}>This server does not offer a sign-in method supported by the mobile app.</Text> : null}
@@ -195,6 +197,10 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1 },
   body: { width: '100%', maxWidth: 460, alignSelf: 'center', marginTop: 42, gap: spacing.lg },
   legal: { width: '100%', maxWidth: 460, alignSelf: 'center', marginTop: spacing.xxl, gap: spacing.md },
+  setupIntro: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  step: { color: colors.primaryLight, fontSize: 11, fontWeight: '800', letterSpacing: 0.8 },
+  setupCard: { gap: spacing.md },
+  discoveryNote: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   title: { color: colors.text, fontSize: 31, fontWeight: '800', letterSpacing: -1.2 },
   lead: { color: colors.muted, fontSize: 15, lineHeight: 22, marginTop: -4 },
   form: { gap: spacing.lg },

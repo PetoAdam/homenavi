@@ -7,7 +7,7 @@
   --color-black: #000;
   --color-black-rgb: 0, 0, 0;
   --color-bg: #242e3a;
-  --color-bg-secondary: #32404d;
+  --color-bg-secondary: #2f3c49;
   --color-glass-bg: rgba(255,255,255,0.13);
   --color-glass-bg-strong: rgba(255,255,255,0.18);
   --color-glass-bg-light: rgba(255,255,255,0.10);
@@ -16,9 +16,9 @@
   --color-glass-border-strong: rgba(255,255,255,0.38);
   --color-glass-border-light: rgba(255,255,255,0.22);
   --color-glass-border-xlight: rgba(255,255,255,0.12);
-  --glass-card-surface: rgba(28, 34, 44, 0.72);
-  --glass-card-border: rgba(60, 70, 90, 0.32);
-  --glass-card-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
+  --glass-card-surface: rgba(47, 60, 73, 0.82);
+  --glass-card-border: rgba(165, 185, 196, 0.18);
+  --glass-card-shadow: 0 8px 24px rgba(4, 9, 19, 0.24);
   --color-shadow: #e5e4e3;
   --color-shadow-dark: #040913;
   --color-shadow-spotify: #1db95444;
@@ -32,10 +32,10 @@
   /* Primary/Accent colors */
   --color-primary: #39aa79;
   --color-primary-light: #b6f7c1;
-  --color-primary-dark: #17a74a;
+  --color-primary-dark: #27885e;
   --color-secondary: #2f3c49;
-  --color-secondary-light: #7c848d;
-  --color-secondary-xlight: #e5e4e3;
+  --color-secondary-light: #bdcbd0;
+  --color-secondary-xlight: #f0f3f4;
   --color-secondary-dark: #57616d;
 
   /* Success states */
@@ -61,8 +61,8 @@
   --color-weather-sun: #FFD93B;
 
   /* Misc */
-  --color-link: #646cff;
-  --color-link-hover: #535bf2;
+  --color-link: #b6f7c1;
+  --color-link-hover: #d3ffda;
   --color-profile-btn: #2563eb;
   --color-profile-btn-hover: #1d4ed8;
 

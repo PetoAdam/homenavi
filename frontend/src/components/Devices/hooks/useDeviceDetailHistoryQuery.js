@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { listStatePoints } from '../../../services/historyService';
+import { normalizeHistoryPoints } from '../../../core/deviceHistory';
+export { normalizeHistoryPoints } from '../../../core/deviceHistory';
 
 export function buildHistoryRequest({ fromLocal, toLocal, limitEnabled, limit, order, toRFC3339 }) {
   return {
@@ -8,29 +10,6 @@ export function buildHistoryRequest({ fromLocal, toLocal, limitEnabled, limit, o
     limit: limitEnabled ? limit : undefined,
     order,
   };
-}
-
-export function normalizeHistoryPoints(points) {
-  const source = Array.isArray(points) ? points : [];
-  return source.map((point) => {
-    let payload = point?.payload;
-    if (typeof payload === 'string') {
-      try {
-        payload = JSON.parse(payload);
-      } catch {
-        payload = {};
-      }
-    }
-    const normalizedPayload = (payload && typeof payload === 'object' && !Array.isArray(payload))
-      ? payload
-      : {};
-    return {
-      ts: point?.ts,
-      payload: normalizedPayload,
-      retained: Boolean(point?.retained),
-      topic: point?.topic || '',
-    };
-  });
 }
 
 export function isLatestHistoryRequest(requestId, latestRequestId) {

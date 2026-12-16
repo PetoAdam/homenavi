@@ -5,6 +5,8 @@ import type { HomenaviClient } from '@/lib/clientTypes';
 export const createHomenaviClient = createSharedClient as unknown as (options: { baseUrl: string; fetchImpl?: typeof fetch; timeoutMs?: number; onUnauthorized?: (result: unknown) => void }) => HomenaviClient;
 export { apiPaths } from '../../../frontend/src/core/api/apiPaths';
 export { hydrateDeviceHubRecords, publishDeviceHubDevices } from '../../../frontend/src/core/deviceHubModel';
+export { SharedMqttConnection } from '../../../frontend/src/core/realtime/mqttConnection';
+export { applyDeviceRealtimeMessage, DEVICE_EVENT_FILTERS } from '../../../frontend/src/core/realtime/deviceEvents';
 export { buildInventoryView } from '../../../frontend/src/core/inventoryModel';
 export {
   describeConnectionFailure,
@@ -20,6 +22,7 @@ export {
   deviceMatchesFilters,
   formatDeviceSummary,
   summarizeDevices,
+  toMobileControl,
   toMobileDevice,
 } from '../../../frontend/src/core/deviceViewModel';
 export {
@@ -39,7 +42,15 @@ export {
   smartLayoutMobileDashboard,
 } from '../../../frontend/src/core/dashboardMobileModel';
 export { COMMAND_STATUS, createCorrelationId, stateMatchesCommand } from '../../../frontend/src/core/commandLifecycle';
-export { buildPayloadForInput } from '../../../frontend/src/utils/groupControls';
+export { extractMetricSeries, normalizeHistoryPoints, unitForHistoryMetric } from '../../../frontend/src/core/deviceHistory';
+export { collectFavoriteFieldOptionsFromDevice } from '../../../frontend/src/core/deviceMetadata';
+export { presentationOptions } from '../../../frontend/src/core/devicePresentationSettings';
+export { describeManagementLifecycle } from '../../../frontend/src/core/deviceManagement';
+export { deviceIconOptions } from '../../../frontend/src/core/deviceIconOptions';
+export { labelForScope } from '../../../frontend/src/components/Auth/OAuthAuthorize/scopeLabels';
+export { resolveDisplayComponent } from '../../../frontend/src/components/common/DeviceControlRenderer/deviceControlUtils';
+export { readFavoriteFieldsFromErsMeta } from '../../../frontend/src/components/Map/mapErsMeta';
+export { buildPayloadForInput, isSharedControlValueValid } from '../../../frontend/src/utils/groupControls';
 export { formatMetricValueAndUnitForKey as formatMetricValue } from '../../../frontend/src/utils/stateFormat';
 export { listLocalWidgetCatalog } from '../../../frontend/src/core/widgetCatalog';
 export { nodeTitle as webNodeTitle, nodeSubtitle as webNodeSubtitle, nodeBodyText as webNodeBodyText } from '../../../frontend/src/components/Automation/definition';

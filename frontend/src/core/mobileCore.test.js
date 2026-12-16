@@ -101,7 +101,30 @@ describe('device and collection models', () => {
     const [room] = toMobileRooms([{ id: 'living', name: 'Living room', meta: { map: { points: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }] } } }], [light('a', true), light('b', false)]);
     expect(room.geometry).toHaveLength(3);
     expect(room.lightsOn).toBe(1);
-    expect(room.temperature).toBeNull();
+    expect(room.temperature).toMatchObject({ value: 21.5, sourceDeviceId: 'zigbee/a' });
+  });
+
+  it('uses the newest available room sensor unless a source is explicitly configured', () => {
+    const rooms = [{ id: 'living', name: 'Bedroom', meta: { map: {} } }];
+    const devices = [
+      light('a', true, { state: { temperature: 19 }, stateUpdatedAt: '2026-01-01T10:00:00Z' }),
+      light('b', true, { state: { temperature: 22 }, stateUpdatedAt: '2026-01-01T11:00:00Z' }),
+      light('c', true, { state: { temperature: null }, stateUpdatedAt: '2026-01-01T12:00:00Z' }),
+    ];
+    expect(toMobileRooms(rooms, devices)[0].temperature).toMatchObject({ value: 22, sourceDeviceId: 'zigbee/b' });
+    const configured = [{ ...rooms[0], meta: { map: { temperature_device_id: 'ers-a' } } }];
+    expect(toMobileRooms(configured, devices)[0].temperature).toMatchObject({ value: 19, sourceDeviceId: 'zigbee/a' });
+    expect(toMobileRooms(rooms, [devices[2]])[0].temperature).toBeNull();
+  });
+
+  it('uses device names rather than identifiers in automation summaries', () => {
+    const workflow = { definition: { nodes: [
+      { kind: 'trigger.device_state', data: { key: 'temperature', targets: { ids: ['zigbee/a'] } } },
+      { kind: 'action.send_command', data: { command: 'set_state', targets: { ids: ['ers-b'] } } },
+    ] } };
+    const result = toMobileAutomation(workflow, [], [toMobileDevice(light('a', true)), toMobileDevice(light('b', true))]);
+    expect(result.triggerSummaries).toEqual(['When Light a temperature changes']);
+    expect(result.actionSummaries).toEqual(['Send set_state to Light b']);
   });
 
   it('allows manual runs only for enabled workflows with a manual trigger', () => {
@@ -145,6 +168,14 @@ describe('mobile dashboard model', () => {
     expect(taller.layouts_by_cols['2'][0].h).toBe(6);
   });
 
+  it('resizes a fitted compact widget from its displayed height and preserves the explicit choice', () => {
+    const compact = { doc: { items: [{ instance_id: 'device', widget_type: 'homenavi.device' }], layouts_by_cols: { 1: [{ i: 'device', x: 0, y: 0, w: 1, h: 10 }] } } };
+    const updated = resizeMobileWidget(compact, 'device', 'h', 1, '1', 3);
+    expect(updated.layouts_by_cols['1'][0]).toMatchObject({ h: 4, mobile_height_explicit: true });
+    expect(getMobileDashboardItems({ doc: updated }, '1')[0]).toMatchObject({ height: 4, explicitHeight: true });
+    expect(compact.doc.layouts_by_cols[1][0].h).toBe(10);
+  });
+
   it('uses the web smart layout including optional sizing without changing other modes', () => {
     const source = [{ i: 'weather', x: 0, y: 0, w: 1, h: 8 }, { i: 'devices', x: 1, y: 0, w: 1, h: 2 }];
     const wide = { doc: { ...dashboard.doc, layouts_by_cols: { ...dashboard.doc.layouts_by_cols, 2: source } } };
@@ -173,6 +204,90 @@ describe('mobile dashboard model', () => {
 });
 
 describe('shared API client and commands', () => {
+  it('sends profile photos as multipart without forcing a JSON content type', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
+    const client = createHomenaviClient({ baseUrl: 'https://home.example.com', fetchImpl });
+    const form = new FormData();
+    form.append('file', new Blob(['image-data'], { type: 'image/png' }), 'profile.png');
+    await client.uploadProfilePicture(form);
+    expect(fetchImpl.mock.calls[0][0]).toBe('https://home.example.com/api/auth/profile/upload');
+    expect(fetchImpl.mock.calls[0][1].body).toBe(form);
+    expect(fetchImpl.mock.calls[0][1].headers['Content-Type']).toBeUndefined();
+    expect(fetchImpl.mock.calls[0][1].credentials).toBe('include');
+    const request = new Request(fetchImpl.mock.calls[0][0], fetchImpl.mock.calls[0][1]);
+    expect(request.headers.get('content-type')).toMatch(/^multipart\/form-data; boundary=/);
+    const uploaded = (await request.formData()).get('file');
+    expect(uploaded.name).toBe('profile.png');
+    expect(uploaded.type).toBe('image/png');
+    expect(await uploaded.text()).toBe('image-data');
+  });
+
+  it('surfaces forbidden account actions without treating them as session revocation', async () => {
+    const fetchImpl = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ error: 'not permitted' }), { status: 403 }));
+    const onUnauthorized = vi.fn();
+    const client = createHomenaviClient({ baseUrl: 'https://home.example.com', fetchImpl, onUnauthorized });
+    await expect(client.uploadProfilePicture(new FormData())).resolves.toMatchObject({ success: false, error: 'not permitted' });
+    await expect(client.setUserRole('user', 'resident')).resolves.toMatchObject({ success: false, error: 'not permitted' });
+    expect(onUnauthorized).not.toHaveBeenCalled();
+  });
+
+  it('encodes user IDs and sends the directory paging and management requests', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
+    const client = createHomenaviClient({ baseUrl: 'https://home.example.com', fetchImpl });
+    await client.listUsers({ q: 'Jamie Example', page: 2, pageSize: 20 });
+    await client.setUserRole('user/1', 'resident');
+    await client.setUserLockout('user/1', true);
+    expect(fetchImpl.mock.calls.map(([url]) => url)).toEqual([
+      'https://home.example.com/api/auth/users?q=Jamie%20Example&page=2&page_size=20',
+      'https://home.example.com/api/auth/users/user%2F1',
+      'https://home.example.com/api/auth/users/user%2F1/lockout',
+    ]);
+    expect(JSON.parse(fetchImpl.mock.calls[1][1].body)).toEqual({ role: 'resident' });
+    expect(JSON.parse(fetchImpl.mock.calls[2][1].body)).toEqual({ lock: true });
+  });
+
+  it('does not retry rejected account verification codes or treat them as expired sessions', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: 'invalid code' }), { status: 401 }));
+    const onUnauthorized = vi.fn();
+    const client = createHomenaviClient({ baseUrl: 'https://home.example.com', fetchImpl, onUnauthorized });
+    await expect(client.verifyTwoFactor('123456', 'totp')).resolves.toMatchObject({ success: false, error: 'invalid code' });
+    await client.confirmEmailVerification('user', '123456');
+    await client.disableTwoFactor('123456');
+    await client.changePassword('old', 'new', '123456');
+    expect(fetchImpl).toHaveBeenCalledTimes(4);
+    expect(fetchImpl.mock.calls.map(([url]) => url)).toEqual([
+      'https://home.example.com/api/auth/2fa/verify',
+      'https://home.example.com/api/auth/email/verify/confirm',
+      'https://home.example.com/api/auth/2fa/disable',
+      'https://home.example.com/api/auth/password/change',
+    ]);
+    expect(onUnauthorized).not.toHaveBeenCalled();
+  });
+
+  it('updates device tags with encoded registry identifiers', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
+    const client = createHomenaviClient({ baseUrl: 'https://home.example.com', fetchImpl });
+    await client.setErsDeviceTags('device/1', ['tag-1']);
+    expect(fetchImpl.mock.calls[0][0]).toBe('https://home.example.com/api/ers/devices/device%2F1/tags');
+    expect(fetchImpl.mock.calls[0][1].method).toBe('PUT');
+    expect(JSON.parse(fetchImpl.mock.calls[0][1].body)).toEqual({ tag_ids: ['tag-1'] });
+  });
+
+  it('uses the device hub catch-all route for maintenance and confirmed removal', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
+    const client = createHomenaviClient({ baseUrl: 'https://home.example.com', fetchImpl });
+    await client.reconfigureDevice('zigbee/test', { mode: 'interview' });
+    await client.setDeviceIcon('zigbee/test', 'light');
+    await client.deleteDevice('zigbee/test', true);
+    expect(fetchImpl.mock.calls.map(([url, options]) => [url, options.method])).toEqual([
+      ['https://home.example.com/api/hdp/devices/zigbee/test/reconfigure', 'POST'],
+      ['https://home.example.com/api/hdp/devices/zigbee/test', 'PATCH'],
+      ['https://home.example.com/api/hdp/devices/zigbee/test?force=1', 'DELETE'],
+    ]);
+    expect(JSON.parse(fetchImpl.mock.calls[0][1].body)).toEqual({ mode: 'interview' });
+    expect(JSON.parse(fetchImpl.mock.calls[1][1].body)).toEqual({ icon: 'light' });
+  });
+
   it('sends the backend recovery-code flag only for recovery login', async () => {
     const fetchImpl = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
     const client = createHomenaviClient({ baseUrl: 'https://home.example.com', fetchImpl });

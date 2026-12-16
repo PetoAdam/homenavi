@@ -1,6 +1,14 @@
 import { expect, test } from '@jest/globals';
 
-import { clampMapOffset, mapFrame, pinchMapOffset } from './mapViewport';
+import { clampMapOffset, focusMapRoom, mapFrame, pinchMapOffset } from './mapViewport';
+
+test('focuses a small room within the map viewport', () => {
+  const geometry = { width: 300, height: 300, mapWidth: 300, mapHeight: 150 };
+  const result = focusMapRoom(geometry, { minX: 0, minY: 0, width: 600, height: 300 }, [{ x: 450, y: 50 }, { x: 550, y: 50 }, { x: 550, y: 150 }], 6);
+  expect(result.zoom).toBeGreaterThan(1);
+  expect(result.zoom).toBeLessThanOrEqual(6);
+  expect(result.x).toBeLessThan(0);
+});
 
 test('zoom expands the map frame and keeps the pinch focal point stationary', () => {
   const geometry = { width: 358, height: 320, mapWidth: 358, mapHeight: 180 };

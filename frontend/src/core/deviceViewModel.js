@@ -1,5 +1,5 @@
 import { readDevicePlacementFromErsMeta, readFavoriteFieldsFromErsMeta } from '../components/Map/mapErsMeta';
-import { resolveInputLabel, sanitizeInputKey, toControlBoolean } from '../components/common/DeviceControlRenderer/deviceControlUtils';
+import { isValidControlOverride, resolveControlComponent, resolveInputLabel, sanitizeInputKey, toControlBoolean } from '../components/common/DeviceControlRenderer/deviceControlUtils';
 import { buildInitialControlValues, buildNormalizedInputs, buildPayloadForInput, findToggleInput, getStateValueForInput } from '../utils/groupControls';
 import { resolveCommandDeviceId } from '../utils/deviceIdentity';
 import { formatMetricValueAndUnitForKey } from '../utils/stateFormat';
@@ -64,19 +64,26 @@ export function deviceFavoriteFields(device, limit = 2) {
 export function deviceControls(device) {
   const inputs = buildNormalizedInputs(device);
   const values = buildInitialControlValues(device, inputs);
-  return inputs.map((input) => ({
+  return inputs.map((input) => toMobileControl(input, values[sanitizeInputKey(input)]));
+}
+
+export function toMobileControl(input, value) {
+  return {
     id: sanitizeInputKey(input),
     label: resolveInputLabel(input),
-    kind: input.type,
-    value: values[sanitizeInputKey(input)],
+    kind: resolveControlComponent(input),
+    presentationOverride: isValidControlOverride(input),
+    value,
     min: Number.isFinite(input.range?.min) ? input.range.min : undefined,
     max: Number.isFinite(input.range?.max) ? input.range.max : undefined,
     step: Number.isFinite(input.range?.step) && input.range.step > 0 ? input.range.step : undefined,
     options: Array.isArray(input.options) ? input.options.map((option) => ({ value: String(option?.value ?? ''), label: String(option?.label ?? option?.value ?? '') })) : [],
     unit: input.capability?.unit || input.unit || '',
-    isPower: input === findToggleInput(device) || POWER_KEYS.has(String(input.property || '').toLowerCase()),
+    isPower: POWER_KEYS.has(String(input.property || '').toLowerCase()),
+    mixed: Boolean(input.mixed),
+    annotation: input.annotation || '',
     raw: input,
-  }));
+  };
 }
 
 export function buildDeviceCommand(control, value) {

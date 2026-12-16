@@ -7,6 +7,8 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ToastProvider } from '@/components/ui/Toast';
+import { useReducedMotion } from '@/components/ui/primitives';
+import { accountScreenOptions } from '@/lib/accountNavigation';
 import { HomeDataProvider } from '@/state/HomeDataProvider';
 import { SessionProvider, useSession } from '@/state/SessionProvider';
 import { colors } from '@/theme/tokens';
@@ -21,17 +23,22 @@ function SessionScopedData({ children }: { children: React.ReactNode }) {
 
 function RootNavigator() {
   const { status } = useSession();
+  const reducedMotion = useReducedMotion();
   useEffect(() => {
     if (status !== 'booting') void SplashScreen.hideAsync().catch(() => {});
   }, [status]);
   if (status === 'booting') return null;
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background }, animation: 'fade' }}>
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background }, ...accountScreenOptions(reducedMotion) }}>
       <Stack.Protected guard={status === 'ready' || status === 'offline-ready'}>
-        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="(tabs)" options={{ animation: reducedMotion ? 'none' : 'fade', gestureEnabled: false }} />
+        <Stack.Screen name="device/[id]" options={{ fullScreenGestureEnabled: false }} />
+        <Stack.Screen name="profile" />
+        <Stack.Screen name="settings" />
+        <Stack.Screen name="people" />
       </Stack.Protected>
       <Stack.Protected guard={status !== 'ready' && status !== 'offline-ready'}>
-        <Stack.Screen name="(auth)" />
+        <Stack.Screen name="(auth)" options={{ animation: reducedMotion ? 'none' : 'fade', gestureEnabled: false }} />
       </Stack.Protected>
     </Stack>
   );

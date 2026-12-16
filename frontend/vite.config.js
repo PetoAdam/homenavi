@@ -81,8 +81,8 @@ export default defineConfig({
         name: 'Homenavi',
         short_name: 'Homenavi',
         description: 'Homenavi platform web app',
-        theme_color: '#ffffff',
-        background_color: '#ffffff',
+        theme_color: '#242e3a',
+        background_color: '#242e3a',
         display: 'standalone',
         start_url: '/',
         icons: [

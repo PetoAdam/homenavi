@@ -118,7 +118,7 @@ function dashboard(value: unknown) {
   });
   const ids = new Set(items.map((item) => item.instance_id));
   const layouts: JsonRecord = parseDashboardDocShape(doc).layoutsByCols;
-  const safeLayouts = Object.fromEntries(['1', '2', '3', '4'].map((mode) => [mode, list(layouts[mode]).filter(isRecord).filter((item) => ids.has(string(item.i))).map((item) => pick(item, ['i', 'x', 'y', 'w', 'h', 'minW', 'minH']))]));
+  const safeLayouts = Object.fromEntries(['1', '2', '3', '4'].map((mode) => [mode, list(layouts[mode]).filter(isRecord).filter((item) => ids.has(string(item.i))).map((item) => pick(item, ['i', 'x', 'y', 'w', 'h', 'minW', 'minH', 'mobile_height_explicit']))]));
   if (!finite(input.layout_version)) throw new Error('Dashboard version is invalid.');
   const omitted = doc.items.length - items.length;
   return { dashboard_id: requiredId(input.dashboard_id), layout_version: input.layout_version, offline_omitted_widgets: finite(input.offline_omitted_widgets) ? input.offline_omitted_widgets : omitted, doc: { items, layouts_by_cols: safeLayouts } };

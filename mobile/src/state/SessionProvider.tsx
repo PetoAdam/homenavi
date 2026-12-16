@@ -21,9 +21,14 @@ export type SessionStatus = 'booting' | 'needs-server' | 'needs-login' | 'two-fa
 export type SessionUser = {
   id: string;
   first_name?: string;
+  last_name?: string;
   user_name?: string;
   email?: string;
   role?: string;
+  email_confirmed?: boolean;
+  two_factor_enabled?: boolean;
+  two_factor_type?: string;
+  profile_picture_url?: string;
 };
 
 type ActionResult = { ok: boolean; error?: string };
@@ -53,6 +58,7 @@ type SessionContextValue = {
   finishTwoFactor: (code: string) => Promise<ActionResult>;
   signInWithGoogle: () => Promise<ActionResult>;
   requestPasswordReset: (email: string) => Promise<ActionResult>;
+  refreshUser: () => Promise<ActionResult>;
   retry: () => Promise<void>;
   signOut: () => Promise<boolean>;
   changeServer: () => Promise<void>;
@@ -703,6 +709,26 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setStatus('needs-server');
   }, [signOut]);
 
+  const refreshUser = useCallback(async (): Promise<ActionResult> => {
+    const activeClient = clientRef.current;
+    const epoch = epochRef.current;
+    if (status !== 'ready' || !activeClient || !user?.id) return { ok: false, error: 'Account details are unavailable offline.' };
+    try {
+      const result = await activeClient.getMe();
+      if (epoch !== epochRef.current || activeClient !== clientRef.current) return { ok: false, error: 'The session changed.' };
+      if (!result.success) return { ok: false, error: result.error || 'Could not refresh account details.' };
+      const next = result.data as SessionUser;
+      if (!next?.id || next.id !== user.id || !hasHomeAccess(next)) {
+        markUnauthorized({ status: 403 });
+        return { ok: false, error: 'Account access has changed.' };
+      }
+      setUser(next);
+      return { ok: true };
+    } catch (reason) {
+      return { ok: false, error: reason instanceof Error ? reason.message : 'Could not refresh account details.' };
+    }
+  }, [markUnauthorized, status, user]);
+
   const retry = useCallback(async () => {
     if (revalidatingRef.current) return;
     revalidatingRef.current = true;
@@ -737,6 +763,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     finishTwoFactor,
     signInWithGoogle,
     requestPasswordReset,
+    refreshUser,
     retry,
     signOut,
     changeServer,
@@ -746,7 +773,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     },
     markUnauthorized,
     getSessionEpoch,
-  }), [changeServer, clearOfflineCache, setOfflineStorageEnabled, client, confirmServer, prepareOfflineCache, error, finishTwoFactor, getSessionEpoch, markUnauthorized, offlineAvailable, offlineCache, offlineCacheBusy, offlineCacheEnabled, offlineStorageEnabled, offlineCacheError, pendingTwoFactor?.type, profile, requestPasswordReset, retry, signIn, signInWithGoogle, signOut, status, connectDemoServer, user, validateServer, viewOffline]);
+  }), [changeServer, clearOfflineCache, setOfflineStorageEnabled, client, confirmServer, prepareOfflineCache, error, finishTwoFactor, getSessionEpoch, markUnauthorized, offlineAvailable, offlineCache, offlineCacheBusy, offlineCacheEnabled, offlineStorageEnabled, offlineCacheError, pendingTwoFactor?.type, profile, requestPasswordReset, refreshUser, retry, signIn, signInWithGoogle, signOut, status, connectDemoServer, user, validateServer, viewOffline]);
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

@@ -1,5 +1,8 @@
 import { useCallback, useMemo } from 'react';
 import { createErsTag, deleteErsTag, patchErsDevice, setErsDeviceTags } from '../../../services/entityRegistryService';
+import { collectFavoriteFieldOptionsFromDevice } from '../../../core/deviceMetadata';
+
+export { collectFavoriteFieldOptionsFromDevice } from '../../../core/deviceMetadata';
 
 export function readFavoriteFieldsFromErsMeta(ersDevice) {
   const meta = ersDevice?.meta && typeof ersDevice.meta === 'object' ? ersDevice.meta : null;
@@ -20,19 +23,6 @@ export function readFavoriteFieldsFromErsMeta(ersDevice) {
     if (s) out.push(s);
   }
   return Array.from(new Set(out));
-}
-
-export function collectFavoriteFieldOptionsFromDevice(device) {
-  const state = device?.state && typeof device.state === 'object' && !Array.isArray(device.state) ? device.state : null;
-  if (!state) return [];
-  const reserved = new Set([
-    'schema', 'device_id', 'deviceid', 'external_id', 'externalid', 'protocol', 'topic', 'retained',
-    'ts', 'timestamp', 'time', 'received_at', 'receivedat',
-    'capabilities',
-  ]);
-  return Object.keys(state)
-    .filter(k => k && !reserved.has(k.toLowerCase()))
-    .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
 }
 
 export function useDeviceDetailMetadataActions({

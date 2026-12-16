@@ -15,6 +15,8 @@ import DevicesScreen from '@/app/(tabs)/devices';
 import HomeScreen from '@/app/(tabs)/index';
 import MapScreen from '@/app/(tabs)/map';
 import MoreScreen from '@/app/(tabs)/more';
+import SettingsScreen from '@/app/settings';
+import ProfileScreen from '@/app/profile';
 import { FloorPlan } from '@/components/map/FloorPlan';
 import { HnSwitch } from '@/components/ui/primitives';
 import { ToastProvider } from '@/components/ui/Toast';
@@ -31,7 +33,7 @@ declare module 'expect' {
 
 const mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
-  router: { setParams: jest.fn((params: Record<string, string>) => Object.assign(mockParams, params)), navigate: jest.fn() },
+  router: { setParams: jest.fn((params: Record<string, string>) => Object.assign(mockParams, params)), navigate: jest.fn(), push: jest.fn(), back: jest.fn() },
   useLocalSearchParams: () => mockParams,
 }));
 
@@ -84,6 +86,12 @@ test('rejects unsafe server addresses inline before contacting a server', async 
   fetchSpy.mockRestore();
 });
 
+test('server setup gives practical local connection guidance', async () => {
+  await renderApp(<HomeScreen />);
+  expect(await screen.findByText(/connect to the same network as your server/i)).toBeTruthy();
+  expect(screen.queryByText(/Expo Go/i)).toBeNull();
+});
+
 test('privacy and terms drafts are available before sign-in and browser errors are shown', async () => {
   const browser = jest.mocked(WebBrowser.openBrowserAsync);
   browser.mockClear();
@@ -96,15 +104,38 @@ test('privacy and terms drafts are available before sign-in and browser errors a
   expect(await screen.findByText('The browser could not be opened.')).toBeTruthy();
 });
 
-test('privacy and terms drafts are accessible from More in demo mode', async () => {
+test('privacy and terms drafts are accessible from settings in demo mode', async () => {
   const browser = jest.mocked(WebBrowser.openBrowserAsync);
   browser.mockClear();
-  await renderApp(<MoreScreen />);
+  await renderApp(<SettingsScreen />);
   await enterDemoHome();
+  await fireEvent.press(await screen.findByRole('button', { name: 'Privacy & terms' }));
   await fireEvent.press(await screen.findByText('Privacy information (draft)'));
   await fireEvent.press(screen.getByText('Terms information (draft)'));
   expect(browser).toHaveBeenNthCalledWith(1, 'https://www.homenavi.org/privacy');
   expect(browser).toHaveBeenNthCalledWith(2, 'https://www.homenavi.org/terms');
+});
+
+test('More navigates to native profile and settings', async () => {
+  await renderApp(<MoreScreen />);
+  await enterDemoHome();
+  await fireEvent.press(await screen.findByText('Profile'));
+  await fireEvent.press(screen.getByText('Settings'));
+  await fireEvent.press(screen.getByText('People'));
+  expect(router.push).toHaveBeenCalledWith('/profile');
+  expect(router.push).toHaveBeenCalledWith('/settings');
+  expect(router.push).toHaveBeenCalledWith('/people');
+  expect(screen.queryByText('Home map')).toBeNull();
+});
+
+test('demo profile edits refresh the signed-in user', async () => {
+  await renderApp(<ProfileScreen />);
+  await enterDemoHome();
+  await fireEvent.press(await screen.findByText('Edit profile'));
+  await fireEvent.changeText(screen.getByLabelText('First name'), 'Sam');
+  await fireEvent.press(screen.getByText('Save profile'));
+  expect(await screen.findByText('Sam Demo')).toBeTruthy();
+  expect(screen.getByText('Profile updated.')).toBeTruthy();
 });
 
 test('warns before selecting an unencrypted local server', async () => {
@@ -133,6 +164,29 @@ test('demo home renders the shared dashboard model with a concise device summary
   expect(screen.getByLabelText('Done editing dashboard')).toBeTruthy();
   await fireEvent.press(screen.getByLabelText('Done editing dashboard'));
   expect(screen.queryByText(/Controls are paused while editing/)).toBeNull();
+});
+
+test('demo device metadata and its tag catalog remain editable', async () => {
+  const client = createDemoClient();
+  const tags = await client.listErsTags();
+  expect(tags.data.some((tag: { id: string }) => tag.id === 'media')).toBe(true);
+  expect((await client.setErsDeviceTags('ers-speaker', [])).success).toBe(true);
+  expect((await client.setErsDeviceTags('ers-speaker', ['media'])).success).toBe(true);
+  expect((await client.patchErsDevice('ers-speaker', { name: 'Speaker renamed', room_id: null })).success).toBe(true);
+  const device = (await client.listErsDevices()).data.find((item: { id: string }) => item.id === 'ers-speaker');
+  expect(device).toMatchObject({ name: 'Speaker renamed', room_id: '', tags: [{ id: 'media' }] });
+});
+
+test('demo history respects range, ordering and limit for the selected device', async () => {
+  const client = createDemoClient();
+  const end = new Date(Date.now() + 1000).toISOString();
+  const start = new Date(Date.now() - 3 * 3600000).toISOString();
+  const result = await client.listStatePoints('zigbee/0x00124b0000000001', { from: start, to: end, limit: 2, order: 'desc' });
+  expect(result.data.points).toHaveLength(2);
+  expect(result.data.points[0].ts > result.data.points[1].ts).toBe(true);
+  expect(result.data.points[0].payload.state).toMatchObject({ on: true, brightness: 190 });
+  const empty = await client.listStatePoints('zigbee/0x00124b0000000001', { from: new Date(Date.now() + 3600000).toISOString() });
+  expect(empty.data.points).toHaveLength(0);
 });
 
 test('demo dashboard gives its map and device content enough room without overlapping other widgets', async () => {
@@ -189,14 +243,15 @@ test('zoomed-out device icons open controls and zooming reveals favorite fields'
       { state: State.END, focalX: 220, focalY: 160, scale: 2.2 },
     ]);
   });
-  const marker = await screen.findByLabelText('Open Living room lamp controls');
-  expect(within(marker).getByText('Brightness')).toBeTruthy();
-  expect(within(marker).getByText('190')).toBeTruthy();
-  expect(within(marker).getByText('Color Temp')).toBeTruthy();
-  expect(within(marker).getByText('370 mired')).toBeTruthy();
-  expect(within(screen.getByRole('button', { name: 'Open Living room speaker controls' })).getByText('—')).toBeTruthy();
+  const cluster = await screen.findByRole('button', { name: /nearby devices:.*Living room lamp/ });
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 150)); });
+  await fireEvent.press(cluster);
+  const marker = screen.getByRole('button', { name: 'Open Living room lamp controls from nearby devices' });
+  expect(within(marker).getByText('Brightness: 190')).toBeTruthy();
+  expect(within(marker).getByText('Color Temp: 370 mired')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('Close nearby devices'));
   await fireEvent(screen.getByTestId('map-viewport'), 'layout', { nativeEvent: { layout: { width: 350, height: 320 } } });
-  expect(within(screen.getByRole('button', { name: 'Open Living room lamp controls' })).getByText('Brightness')).toBeTruthy();
+  expect(screen.getByRole('button', { name: /nearby devices:.*Living room lamp/ })).toBeTruthy();
   await act(async () => {
     fireGestureHandler(getByGestureTestId('map-pinch'), [
       { state: State.BEGAN, focalX: 179, focalY: 160, scale: 1 },
@@ -239,6 +294,24 @@ test('only devices with finite map coordinates receive zoomed-out icons', async 
   expect(screen.queryByRole('button', { name: 'Open Invalid controls' })).toBeNull();
   await fireEvent.press(screen.getByRole('radio', { name: 'Room, 0 devices' }));
   expect(selectRoom).toHaveBeenCalledWith('room');
+});
+
+test('nearby device markers open a readable selectable list', async () => {
+  const rooms = [{ id: 'room', name: 'Room', geometry: [{ x: 0, y: 0 }, { x: 400, y: 0 }, { x: 400, y: 300 }], devices: [], lightsOn: 0, temperature: null }];
+  const devices = [
+    { key: 'one', name: 'Sensor one', roomId: 'room', availability: 'available', favoriteFields: [{ key: 'temperature', label: 'Temperature', displayValue: '21', unit: '°C' }], mapPosition: { x: 100, y: 100 } },
+    { key: 'two', name: 'Sensor two', roomId: 'room', availability: 'available', favoriteFields: [], mapPosition: { x: 105, y: 105 } },
+  ];
+  const select = jest.fn();
+  await render(<GestureHandlerRootView><FloorPlan rooms={rooms} devices={devices} selectedRoomId="room" onSelectDevice={select} /></GestureHandlerRootView>);
+  await fireEvent(screen.getByTestId('map-viewport'), 'layout', { nativeEvent: { layout: { width: 300, height: 300 } } });
+  await fireEvent.press(screen.getByRole('button', { name: /Show 2 nearby devices/ }));
+  const row = screen.getByRole('button', { name: 'Open Sensor one controls from nearby devices' });
+  expect(within(row).getByText('Temperature: 21 °C')).toBeTruthy();
+  await fireEvent.press(row);
+  expect(select).toHaveBeenCalledWith(devices[0]);
+  expect(screen.queryByText('Nearby devices')).toBeNull();
+  expect(screen.getByLabelText('Focus selected room')).toBeEnabled();
 });
 
 test('pinching the map does not accidentally open a device', async () => {

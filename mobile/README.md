@@ -31,10 +31,13 @@ dragged down to dismiss; their scrollable content and controls remain usable.
 Gestures use React Native Gesture Handler and Reanimated, with Reduce Motion
 respected. The floor plan redraws at the current zoom rather than enlarging a
 bitmap, and supports pinch-to-zoom and panning when zoomed, with
-zoom buttons and selectable room labels. Devices with saved map placements
-appear as tappable compact location icons when zoomed out; at closer zoom,
-their cards display up to two configured favorite fields. Both open device
+zoom buttons, a focus-selected-room control and selectable room labels.
+Devices with saved map placements appear as tappable compact location icons;
+overlapping markers are grouped into a selectable list. At closer zoom,
+separated cards display up to two configured favorite fields. Both open device
 controls, and the map keeps its zoom when the sheet opens or the view resizes.
+When no room temperature sensor is explicitly configured, the freshest
+available sensor is shown; the selected room identifies its source.
 Devices without a placement remain available in the room list. Rooms without
 geometry are listed separately. Automation details include a workflow editor
 using the web canvas's descriptions and saved node coordinates. Tap a node to
@@ -56,10 +59,42 @@ rules; these can be toggled while editing. Changes use the
 same ERS room and device metadata as the web map. The editor checks the current
 record before saving, although simultaneous edits can still race. Demo map
 edits remain in memory. Device placement keeps the device's favorite fields.
+Device sheets link to a full-screen native history view with preset and custom
+local date ranges, point limits, ordering and metric charts. Advanced settings
+can edit the device name, room, tags, favorite fields, icon and presentation,
+and run supported adapter maintenance actions. Device and global tag deletion
+require confirmation. The editor checks for conflicting changes before saving. Concurrent
+edits can still race, and a partial save is reported if a later request fails.
+The same screen opens the complete web device page for additional chart controls;
+a separate web sign-in may be required.
+Group sheets also show writable controls shared by every member, using the web
+frontend's compatible option and range intersection. Commands are sent to
+available members, with mixed values and partial or unconfirmed results shown.
 Automation configuration offers schedule presets, target choices, condition
 operators, compatible capability choices and typed values from the web
 capability model, with advanced settings available when needed. Some complex
 capability commands still require the web editor.
+
+**More → Profile** opens native account details, email verification, password
+and 2FA controls, generated avatars, photo selection and connected-app
+permissions. Profile pictures accept JPEG, PNG, GIF or WebP up to 5 MB; demo
+photos are previews only. Security changes require a connection; demo security
+actions are disabled. Recovery codes are displayed once and must be saved
+before leaving. Security and connected-app sections expand in place with
+reduced-motion support; wider screens use a two-column profile layout.
+
+**More → People** shows a paginated account directory with profile pictures
+and debounced search for residents and administrators. Selecting a person opens
+their access controls. Administrators can change roles and lock or
+unlock accounts; residents can promote ordinary users to residents. Each
+change requires confirmation and checks the current account first, although
+simultaneous edits can still race. The directory is unavailable offline.
+
+**More → Settings** groups the current home, offline storage and privacy
+notices. Native detail screens use horizontal stack transitions and support
+swipe back: iOS uses its native gesture, and Android also accepts a rightward
+drag from the left edge. The home map remains available from its dedicated
+bottom-bar tab. Reduced-motion preferences are respected.
 
 The plus buttons on Devices, Groups and Automations open creation sheets.
 New hardware pairing opens the web device setup; the native device sheet can
@@ -68,7 +103,7 @@ without a selected on/off device they contain only a manual trigger and need
 actions added in the web editor.
 
 Offline access is read-only and enabled automatically after signing in to a real
-server. Use the switch under **More → Offline home** to disable it for the
+server. Use the switch under **More → Settings → Offline storage** to disable it for the
 current server and user on this device. Turning it off deletes the saved cache
 and prevents it being recreated; the preference persists across sign-out and
 app restarts. Re-enabling it while online starts saving again. Sanitized
@@ -105,7 +140,7 @@ the platform cookie store.
 
 Draft project [privacy information](https://www.homenavi.org/privacy) and
 [terms information](https://www.homenavi.org/terms) are linked before sign-in
-and under **More**. The website changes must be deployed for these links to
+and under **More → Settings**. The website changes must be deployed for these links to
 work. The notices are not final: the app publisher and each server operator
 must complete applicable disclosures and contact details, verify account
 deletion and store requirements, and obtain legal review before release.
@@ -127,6 +162,18 @@ column layout without rewriting the other layouts.
 Built-in widgets provide settings and weather provides a detailed forecast.
 Settings are saved to the server dashboard and conflicts must be resolved by
 reopening the refreshed settings.
+Widget cards fit their content locally in either direction without nested
+scrolling; this display-only adjustment does not change the stored dashboard
+layout. An
+explicit height adjustment made in mobile editing is saved for that column
+layout and remains a minimum when content requires more room.
+
+The app uses the shared web MQTT client over `/ws/hdp` for device metadata,
+state, removal and command results. It listens to `/ws/ers` for inventory
+changes and refreshes after reconnecting, foregrounding or manual refresh;
+there is no periodic device or inventory polling. The current server broadcasts
+inventory events only within one registry replica, so clients connected to
+other replicas may miss inventory changes until a refresh or reconnect.
 
 Integration UIs and widgets use the server's web integration contract rather
 than native components. The app lists installed integrations and integration
@@ -181,6 +228,41 @@ manual URL entry remains required. Do not set `MOBILE_LOCAL_DISCOVERY_ENABLED`
 unless an independently configured LAN advertiser is actually running; the
 advertiser and native discovery browser are not implemented yet.
 
+The intended discovery flow is event-driven DNS-SD: a server-side advertiser
+announces `_homenavi._tcp` with a stable installation ID and connection details,
+and the app browses only while the setup screen is active. Results should expire
+with their DNS-SD records and be deduplicated by installation ID. Discovery is
+untrusted: validate the advertised endpoint through bootstrap, check its server
+ID and TLS, and require the user to confirm the server before sending any
+credentials. Local-network permission denial, isolated networks, multicast
+filtering and empty results must leave manual address entry available; do not
+scan the subnet or put credentials in the announcement.
+
+## Testing on iPhone
+
+Install the Expo Go version that supports SDK 58 on the iPhone. On the computer,
+from the repository root, run:
+
+```sh
+cd mobile
+npm install
+npx expo start --go --lan --clear
+```
+
+Connect both devices to the same network and scan the QR code with the iPhone
+camera to open the project in Expo Go. Enter a reachable HomeNavi server URL
+(HTTPS is recommended) or use the demo home. Photo selection is supported in
+Expo Go; Google sign-in and automatic local discovery are not. Keep Metro
+running while testing. A physical-device test is still needed.
+
+If WSL or a firewall prevents the phone from reaching Metro over LAN, use
+`npx expo start --go --tunnel --clear` instead. Log in with `npx expo login`
+first for the Expo tunnel. The tunnel exposes the development server through a public
+third-party URL; stop it when finished and use it only with trusted test data.
+It tunnels Metro, not the HomeNavi backend: the server address entered in the
+app must still be reachable from the iPhone. `localhost` on the phone refers
+to the phone itself, not WSL.
+
 ## Checks
 
 ```bash
@@ -190,6 +272,26 @@ npm test
 npm run doctor
 npm run export:android   # bundle smoke test
 ```
+
+For a non-destructive public endpoint check against a deployed HTTPS server,
+run `HOMENAVI_PUBLIC_TEST_URL=https://your-server.example npm test -- src/core/mobileBackend.integration.test.js`
+from `frontend/`. It validates the
+bootstrap, readiness and unauthenticated session using the shared mobile
+client. If Google is enabled, it checks the start redirect and rejection of an
+invalid exchange; the start creates a short-lived sign-in state. It does not
+sign in or change home data.
+The session provider can also be exercised from `mobile/` with
+`HOMENAVI_PUBLIC_TEST_URL=https://your-server.example npm test -- --runInBand src/state/backend.integration.test.tsx`.
+
+For authenticated, read-only UI testing, set `HOMENAVI_PUBLIC_TEST_URL`,
+`HOMENAVI_TEST_EMAIL`, and `HOMENAVI_TEST_PASSWORD`, then run
+`npm test -- --runInBand src/state/liveUi.integration.test.tsx` from `mobile/`.
+This signs in, loads home screens and signs out. By default it blocks home
+mutations, but it creates a real login session and reads real home data. Set
+`HOMENAVI_TEST_ALLOW_SYNTHETIC=mock-device-only` to additionally create and
+remove a uniquely named mock device, verify MQTT events and check that a
+rejected mock command is surfaced. This option writes test data to the selected
+backend and requires its mock adapter.
 
 The opt-in integration tests exercise real local gateway, auth, user,
 dashboard, Device Hub, registry and automation services. They create test
@@ -206,8 +308,7 @@ isolated auth service with a fake Google client and
 
 ## Not implemented yet
 
-- LAN discovery (`_homenavi._tcp` advertiser and native DNS-SD browsing); the
-  setup screen says it is unavailable in this build.
-- Realtime WebSocket/MQTT updates; devices poll every 5 s while active.
+- LAN discovery (`_homenavi._tcp` advertiser and native DNS-SD browsing);
+  setup currently requires entering a server address.
 - Embedded integration UIs (they open in the browser) and workflow node creation.
 - Real-device QA, EAS build profiles, signing and store submission.

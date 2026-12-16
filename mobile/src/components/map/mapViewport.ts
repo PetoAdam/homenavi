@@ -24,3 +24,14 @@ export function pinchMapOffset(geometry: MapGeometry, zoom: number, startZoom: n
     currentFocal.y - (focal.y - start.y) * zoom / startZoom,
   );
 }
+
+export function focusMapRoom(geometry: MapGeometry, bounds: { minX: number; minY: number; width: number; height: number }, points: { x: number; y: number }[], maxZoom: number) {
+  if (!points.length || geometry.mapWidth <= 0 || geometry.mapHeight <= 0) return { zoom: 1, x: 0, y: 0 };
+  const xs = points.map((point) => point.x), ys = points.map((point) => point.y);
+  const left = Math.min(...xs), right = Math.max(...xs), top = Math.min(...ys), bottom = Math.max(...ys);
+  const scale = geometry.mapWidth / bounds.width;
+  const zoom = Math.max(1, Math.min(maxZoom, geometry.width * 0.8 / Math.max(1, (right - left) * scale), geometry.height * 0.8 / Math.max(1, (bottom - top) * scale)));
+  const x = (bounds.minX + bounds.width / 2 - (left + right) / 2) * scale * zoom;
+  const y = (bounds.minY + bounds.height / 2 - (top + bottom) / 2) * scale * zoom;
+  return { zoom, ...clampMapOffset(geometry, zoom, x, y) };
+}

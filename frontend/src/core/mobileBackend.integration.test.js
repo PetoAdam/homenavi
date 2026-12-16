@@ -10,25 +10,90 @@ const baseUrl = process.env.HOMENAVI_TEST_URL;
 const email = process.env.HOMENAVI_TEST_EMAIL;
 const password = process.env.HOMENAVI_TEST_PASSWORD;
 
+function cookieFetch() {
+  const cookies = new Map();
+  const fetchWithCookies = async (url, options) => {
+    const headers = { ...options.headers };
+    if (cookies.size) headers.Cookie = [...cookies].map(([key, value]) => `${key}=${value}`).join('; ');
+    const response = await fetch(url, { ...options, headers });
+    for (const header of response.headers.getSetCookie()) {
+      const [pair, ...attributes] = header.split(';');
+      const index = pair.indexOf('=');
+      const key = pair.slice(0, index);
+      const value = pair.slice(index + 1);
+      if (attributes.some((attribute) => /^\s*max-age=0\s*$/i.test(attribute)) || !value) cookies.delete(key);
+      else cookies.set(key, value);
+    }
+    return response;
+  };
+  return { cookies, fetchWithCookies };
+}
+
+describe.skipIf(!process.env.HOMENAVI_PUBLIC_TEST_URL || !email || !password)('read-only mobile data against a deployed server', () => {
+  it('loads room temperatures and device history without changing home data', async () => {
+    const normalized = normalizeServerUrl(process.env.HOMENAVI_PUBLIC_TEST_URL);
+    expect(normalized.ok).toBe(true);
+    const { cookies, fetchWithCookies } = cookieFetch();
+    const client = createHomenaviClient({ baseUrl: normalized.url, fetchImpl: fetchWithCookies });
+    try {
+      const login = await client.loginStart(email, password);
+      expect(login.success, login.error).toBe(true);
+      expect(login.data['2fa_required']).not.toBe(true);
+      const [devices, registry, groups, rooms] = await Promise.all([client.listDevices(), client.listErsDevices(), client.listErsGroups(), client.listErsRooms()]);
+      for (const result of [devices, registry, groups, rooms]) expect(result.success, result.error).toBe(true);
+      const inventory = buildInventoryView({ ersDevices: registry.data, ersGroups: groups.data, rooms: rooms.data, realtimeDevices: devices.data });
+      const mappedRooms = toMobileRooms(rooms.data, inventory.devices);
+      if (process.env.HOMENAVI_EXPECT_TEMPERATURE_ROOM) {
+        const room = mappedRooms.find((entry) => entry.name.toLowerCase().includes(process.env.HOMENAVI_EXPECT_TEMPERATURE_ROOM.toLowerCase()));
+        expect(room?.temperature?.value).toEqual(expect.any(Number));
+      }
+      const multipleSensors = mappedRooms.filter((room) => !room.raw?.meta?.map?.temperature_device_id && !room.raw?.meta?.temperature_device_id && room.devices.filter((device) => device.availability !== 'unavailable' && device.raw?.state?.temperature != null && Number.isFinite(Number(device.raw.state.temperature))).length > 1);
+      if (process.env.HOMENAVI_EXPECT_MULTIPLE_SENSORS === 'true') expect(multipleSensors.length).toBeGreaterThan(0);
+      for (const room of multipleSensors) expect(room.temperature?.value).toEqual(expect.any(Number));
+      const historyDevice = inventory.devices.find((device) => device.hdpId);
+      if (historyDevice) {
+        const to = new Date();
+        const from = new Date(to.getTime() - 86400000);
+        const history = await client.listStatePoints(historyDevice.hdpId, { from: from.toISOString(), to: to.toISOString(), limit: 50, order: 'desc' });
+        expect(history.success, history.error).toBe(true);
+        expect(Array.isArray(history.data?.points)).toBe(true);
+      }
+    } finally {
+      if (cookies.has('auth_token')) expect((await client.logout()).success).toBe(true);
+    }
+  });
+});
+
+describe.skipIf(!process.env.HOMENAVI_PUBLIC_TEST_URL)('mobile client against a deployed HomeNavi backend', () => {
+  it('validates the public server and rejects an unauthenticated session', async () => {
+    const normalized = normalizeServerUrl(process.env.HOMENAVI_PUBLIC_TEST_URL);
+    expect(normalized.ok).toBe(true);
+    const client = createHomenaviClient({ baseUrl: normalized.url });
+    const bootstrap = await client.getBootstrap();
+    expect(bootstrap.success, bootstrap.error).toBe(true);
+    const parsed = interpretBootstrap(bootstrap.data, normalized.url);
+    expect(parsed.ok, parsed.error).toBe(true);
+    const validation = await client.validateServer();
+    expect(validation.success, validation.error).toBe(true);
+    expect(interpretMobileValidation(validation.data, parsed.profile.id)).toEqual({ ok: true });
+    expect((await client.getMe()).status).toBe(401);
+    if (parsed.profile.auth.google) {
+      const params = new URLSearchParams({ redirect_uri: 'homenavi://auth/callback', code_challenge_method: 'S256', code_challenge: 'a'.repeat(43) });
+      const start = await fetch(`${normalized.url}/api/auth/oauth/google/mobile/start?${params}`, { redirect: 'manual' });
+      expect(start.status).toBe(307);
+      const destination = new URL(start.headers.get('location'));
+      expect(destination.origin).toBe('https://accounts.google.com');
+      expect(destination.searchParams.get('state')).toBeTruthy();
+      expect((await client.exchangeGoogleMobileCode({ code: 'invalid-test-code', code_verifier: 'v'.repeat(64), redirect_uri: 'homenavi://auth/callback' })).status).toBe(400);
+    }
+  });
+});
+
 describe.skipIf(!baseUrl || !email || !password)('mobile client against an isolated HomeNavi backend', () => {
   it('validates the server and signs in, refreshes and signs out using session cookies', async () => {
     expect(process.env.HOMENAVI_TEST_ALLOW_MUTATIONS).toBe('isolated');
     expect(['localhost', '127.0.0.1', '[::1]']).toContain(new URL(baseUrl).hostname);
-    const cookies = new Map();
-    const fetchWithCookies = async (url, options) => {
-      const headers = { ...options.headers };
-      if (cookies.size) headers.Cookie = [...cookies].map(([key, value]) => `${key}=${value}`).join('; ');
-      const response = await fetch(url, { ...options, headers });
-      for (const header of response.headers.getSetCookie()) {
-        const [pair, ...attributes] = header.split(';');
-        const index = pair.indexOf('=');
-        const key = pair.slice(0, index);
-        const value = pair.slice(index + 1);
-        if (attributes.some((attribute) => /^\s*max-age=0\s*$/i.test(attribute)) || !value) cookies.delete(key);
-        else cookies.set(key, value);
-      }
-      return response;
-    };
+    const { cookies, fetchWithCookies } = cookieFetch();
     const normalized = normalizeServerUrl(baseUrl, { allowHttp: true });
     expect(normalized.ok).toBe(true);
     const client = createHomenaviClient({ baseUrl: normalized.url, fetchImpl: fetchWithCookies });

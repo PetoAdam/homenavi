@@ -11,6 +11,7 @@ import {
   collectCommonFieldKeys,
   findToggleInput,
   intersectSharedInputs,
+  isSharedControlValueValid,
 } from './groupControls';
 import { applyDevicePresentation } from './devicePresentation';
 
@@ -37,6 +38,13 @@ it('preserves explicit range controls and their limits', () => {
 });
 
 describe('intersectSharedInputs', () => {
+  it('rejects values outside the shared numeric grid or in its exclusions', () => {
+    const input = { type: 'number', range: { min: 0.4, max: 3, step: 0.6, except: [1.6] } };
+    expect(isSharedControlValueValid(input, 1)).toBe(true);
+    expect(isSharedControlValueValid(input, 1.6)).toBe(false);
+    expect(isSharedControlValueValid(input, 0.7)).toBe(false);
+    expect(isSharedControlValueValid(input, 4)).toBe(false);
+  });
   it('omits matching IDs that target different command properties', () => {
     const members = ['heat', 'cool'].map(property => ({
       state: { [property]: 20 },

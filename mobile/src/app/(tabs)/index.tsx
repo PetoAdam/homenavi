@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, Vibration, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, Vibration, View } from 'react-native';
 import { GestureDetector, useCompetingGestures, useNativeGesture, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Line, Polyline } from 'react-native-svg';
 
 import { DashboardWidget, WidgetFrame } from '@/components/dashboard/DashboardWidgets';
+import { fitWidgetLayout } from '@/components/dashboard/fitWidgetLayout';
 import { Button, EmptyState, HnSwitch, Icon } from '@/components/ui/primitives';
 import { Screen } from '@/components/ui/Screen';
 import { responsiveColumnCount } from '@/components/ui/ResponsiveGrid';
@@ -51,7 +52,7 @@ function HeightIcon() {
   return <Svg width={18} height={18} viewBox="0 0 24 24" accessible={false}><Line x1="5" y1="2" x2="19" y2="2" stroke={colors.muted} strokeWidth={2} /><Line x1="5" y1="22" x2="19" y2="22" stroke={colors.muted} strokeWidth={2} /><Line x1="12" y1="5" x2="12" y2="19" stroke={colors.muted} strokeWidth={2} /><Polyline points="8,9 12,5 16,9" fill="none" stroke={colors.muted} strokeWidth={2} /><Polyline points="8,15 12,19 16,15" fill="none" stroke={colors.muted} strokeWidth={2} /></Svg>;
 }
 
-function DraggableWidget({ item, editing, width, left, columns, scrollGesture, onMove, onDragStart, onDragMove, onDragEnd, onResize, onRemove, onSaveSettings, title }: { item: any; editing: boolean; width: number | `${number}%`; left: number; columns: number; scrollGesture: ReturnType<typeof useNativeGesture>; onMove: (delta: number) => void; onDragStart: (held: boolean) => void; onDragMove: (dx: number, dy: number) => void; onDragEnd: (dx: number, dy: number, canceled: boolean) => void; onResize: (dimension: 'w' | 'h', delta: number) => void; onRemove: () => void; onSaveSettings?: SaveSettings; title: string }) {
+function DraggableWidget({ item, editing, width, left, columns, scrollGesture, onMove, onDragStart, onDragMove, onDragEnd, onResize, onRemove, onSaveSettings, onContentHeight, title }: { item: any; editing: boolean; width: number | `${number}%`; left: number; columns: number; scrollGesture: ReturnType<typeof useNativeGesture>; onMove: (delta: number) => void; onDragStart: (held: boolean) => void; onDragMove: (dx: number, dy: number) => void; onDragEnd: (dx: number, dy: number, canceled: boolean) => void; onResize: (dimension: 'w' | 'h', delta: number) => void; onRemove: () => void; onSaveSettings?: SaveSettings; onContentHeight: (height: number) => void; title: string }) {
   const translateY = useSharedValue(0);
   const translateX = useSharedValue(0);
   const [dragging, setDragging] = useState(false);
@@ -110,7 +111,7 @@ function DraggableWidget({ item, editing, width, left, columns, scrollGesture, o
             </View>
           </View>
         ) : null}
-        <ScrollView nestedScrollEnabled style={styles.widgetScroll}><DashboardWidget item={item} editing={editing} onSaveSettings={onSaveSettings} /></ScrollView>
+        <View testID={`widget-content-${item.instanceId}`} onLayout={(event) => onContentHeight(event.nativeEvent.layout.height)} style={styles.widgetContent}><DashboardWidget item={item} editing={editing} onSaveSettings={onSaveSettings} /></View>
       </WidgetFrame>
       <WidgetSettingsSheet visible={settingsOpen} onClose={() => setSettingsOpen(false)} instanceId={item.instanceId} widgetType={item.widgetType} settings={item.settings || {}} onSaveSettings={onSaveSettings} />
     </Animated.View>
@@ -130,6 +131,7 @@ export default function HomeScreen() {
   const [saving, setSaving] = useState(false);
   const [settingsSaving, setSettingsSaving] = useState(false);
   const [gridWidth, setGridWidth] = useState(0);
+  const [contentHeights, setContentHeights] = useState<Record<string, number>>({});
   const dragSession = useRef<DragSession | null>(null);
   const [preview, setPreview] = useState<DragPreview | null>(null);
   const scrollGesture = useNativeGesture({});
@@ -137,7 +139,7 @@ export default function HomeScreen() {
   const currentDashboard = useMemo(() => (pendingDoc ? { ...dashboard, doc: pendingDoc } : dashboard), [dashboard, pendingDoc]);
   const columns = responsiveColumnCount(gridWidth);
   const mode = String(columns);
-  const items = useMemo(() => (currentDashboard ? getMobileDashboardItems(currentDashboard, mode) : []), [currentDashboard, mode]);
+  const items = useMemo(() => fitWidgetLayout(currentDashboard ? getMobileDashboardItems(currentDashboard, mode) : [], contentHeights, GRID_ROW_HEIGHT, spacing.lg * 2 + 2), [currentDashboard, mode, contentHeights]);
   const signature = JSON.stringify([gridWidth, offline, items.map((item) => [item.instanceId, item.x, item.y, item.width, item.height])]);
   const latest = useRef({ currentDashboard, mode, signature });
   useLayoutEffect(() => { latest.current = { currentDashboard, mode, signature }; }, [currentDashboard, mode, signature]);
@@ -145,8 +147,8 @@ export default function HomeScreen() {
   const previewItems = useMemo(() => {
     if (!activePreview || activePreview.sourceIndex === activePreview.targetIndex) return items;
     const doc = reorderMobileDashboard(currentDashboard, movedIds(activePreview.ids, activePreview.sourceIndex, activePreview.targetIndex), mode);
-    return getMobileDashboardItems({ ...currentDashboard, doc }, mode);
-  }, [activePreview, currentDashboard, items, mode]);
+    return fitWidgetLayout(getMobileDashboardItems({ ...currentDashboard, doc }, mode), contentHeights, GRID_ROW_HEIGHT, spacing.lg * 2 + 2);
+  }, [activePreview, currentDashboard, items, mode, contentHeights]);
   const previewById = useMemo(() => new Map(previewItems.map((item) => [item.instanceId, item])), [previewItems]);
   const placeholderItem = activePreview ? previewById.get(activePreview.id) : undefined;
   const summary = formatDeviceSummary(summarizeDevices(devices));
@@ -283,9 +285,10 @@ export default function HomeScreen() {
             columns={columns}
             scrollGesture={scrollGesture}
             onSaveSettings={!offline ? saveSettings : undefined}
+            onContentHeight={(height) => { if (height > 0) setContentHeights((current) => Math.abs((current[item.instanceId] || 0) - height) < 1 ? current : { ...current, [item.instanceId]: height }); }}
             title={catalogName(item.widgetType)}
             onMove={(delta) => change(moveMobileWidget(currentDashboard, item.instanceId, delta, mode), `${catalogName(item.widgetType)} moved`)}
-            onResize={(dimension, delta) => change(resizeMobileWidget(currentDashboard, item.instanceId, dimension, delta, mode))}
+            onResize={(dimension, delta) => change(resizeMobileWidget(currentDashboard, item.instanceId, dimension, delta, mode, item.height))}
             onDragStart={(held) => startDrag(item.instanceId, index, held)}
             onDragMove={moveDrag}
             onDragEnd={endDrag}
@@ -314,7 +317,7 @@ const styles = StyleSheet.create({
   gridItem: { position: 'absolute' },
   dropPreview: { position: 'absolute', borderRadius: radii.card, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.primaryLight, backgroundColor: 'rgba(144, 219, 171, 0.14)' },
   headerActions: { flexDirection: 'row' },
-  widgetScroll: { flex: 1 },
+  widgetContent: { flexShrink: 0 },
   editRow: { position: 'absolute', zIndex: 5, top: 0, right: 0, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 2, maxWidth: '100%', backgroundColor: colors.surfaceDeep, borderRadius: radii.md },
   resizeRow: { flexDirection: 'row', alignItems: 'center' },
   layoutHelp: { color: colors.muted, fontSize: 13, lineHeight: 19 },

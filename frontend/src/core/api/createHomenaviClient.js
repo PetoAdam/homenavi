@@ -33,16 +33,17 @@ export function createHomenaviClient({ baseUrl, fetchImpl = globalThis.fetch, ti
   async function rawRequest(method, path, { body, params, timeout = timeoutMs, headers, verifyOrigin = false } = {}) {
     const controller = typeof AbortController === 'function' ? new AbortController() : null;
     const timer = controller ? setTimeout(() => controller.abort(), timeout) : null;
+    const multipart = typeof FormData !== 'undefined' && body instanceof FormData;
     try {
       const response = await fetchImpl(joinUrl(baseUrl, withQuery(path, params)), {
         method,
         credentials: 'include',
         headers: {
           Accept: 'application/json',
-          ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+          ...(body !== undefined && !multipart ? { 'Content-Type': 'application/json' } : {}),
           ...headers,
         },
-        body: body !== undefined ? JSON.stringify(body) : undefined,
+        body: multipart ? body : body !== undefined ? JSON.stringify(body) : undefined,
         signal: controller?.signal,
       });
       if (verifyOrigin && response.url) {
@@ -78,7 +79,7 @@ export function createHomenaviClient({ baseUrl, fetchImpl = globalThis.fetch, ti
   async function request(method, path, options = {}) {
     const result = await rawRequest(method, path, options);
     const isAuthPath = path.startsWith('/api/auth/login') || path === apiPaths.authRefresh || path.startsWith('/api/mobile/');
-    if (!isAuthPath && path.startsWith('/api/') && result.status === 403) onUnauthorized?.(result);
+    if (!isAuthPath && path.startsWith('/api/') && result.status === 403 && !options.allowForbidden) onUnauthorized?.(result);
     if (result.status !== 401 || isAuthPath || options.skipRefresh) return result;
     const refreshed = await refreshSession();
     if (!refreshed.success) {
@@ -89,7 +90,7 @@ export function createHomenaviClient({ baseUrl, fetchImpl = globalThis.fetch, ti
       return refreshed;
     }
     const retried = await rawRequest(method, path, options);
-    if (retried.status === 401 || retried.status === 403) onUnauthorized?.(retried);
+    if (retried.status === 401 || (retried.status === 403 && !options.allowForbidden)) onUnauthorized?.(retried);
     return retried;
   }
 
@@ -111,12 +112,32 @@ export function createHomenaviClient({ baseUrl, fetchImpl = globalThis.fetch, ti
     exchangeGoogleMobileCode: (payload) => rawRequest('POST', apiPaths.authGoogleMobileExchange, { body: payload }),
     logout: () => rawRequest('POST', apiPaths.authLogout, { body: {} }),
     getMe: () => request('GET', apiPaths.authMe),
+    patchUser: (userId, patch) => request('PATCH', apiPaths.authUser(userId), { body: patch }),
+    listUsers: ({ q = '', page = 1, pageSize = 20 } = {}) => request('GET', apiPaths.authUsers, { params: { q, page, page_size: pageSize } }),
+    setUserRole: (userId, role) => request('PATCH', apiPaths.authUser(userId), { body: { role }, allowForbidden: true }),
+    setUserLockout: (userId, lock) => request('POST', apiPaths.authUserLockout(userId), { body: { lock }, allowForbidden: true }),
+    generateAvatar: () => request('POST', apiPaths.authGenerateAvatar, { body: {} }),
+    uploadProfilePicture: (form) => request('POST', apiPaths.authProfileUpload, { body: form, timeout: 60000, allowForbidden: true }),
+    requestEmailVerification: (userId) => request('POST', apiPaths.authEmailVerifyRequest, { body: { user_id: userId } }),
+    confirmEmailVerification: (userId, code) => request('POST', apiPaths.authEmailVerifyConfirm, { body: { user_id: userId, code }, skipRefresh: true }),
+    setupTwoFactor: () => request('POST', apiPaths.authTwoFactorSetup, { body: {} }),
+    cancelTwoFactorSetup: () => request('POST', apiPaths.authTwoFactorCancel, { body: {} }),
+    requestTwoFactorEmail: () => request('POST', apiPaths.authTwoFactorEmailRequest, { body: {} }),
+    verifyTwoFactor: (code, method) => request('POST', method === 'email' ? apiPaths.authTwoFactorEmailVerify : apiPaths.authTwoFactorVerify, { body: { code }, skipRefresh: true }),
+    disableTwoFactor: (code) => request('POST', apiPaths.authTwoFactorDisable, { body: { code }, skipRefresh: true }),
+    changePassword: (currentPassword, newPassword, code) => request('POST', apiPaths.authPasswordChange, { body: { current_password: currentPassword, new_password: newPassword, two_factor_code: code }, skipRefresh: true }),
+    listOAuthConsents: () => request('GET', apiPaths.authOAuthConsents),
+    revokeOAuthConsent: (clientId) => request('DELETE', apiPaths.authOAuthConsent(clientId)),
 
     listDevices: () => request('GET', apiPaths.hdpDevices),
     sendDeviceCommand: (deviceId, payload) => request('POST', apiPaths.hdpDeviceCommand(deviceId), { body: payload, timeout: 60000 }),
+    reconfigureDevice: (deviceId, payload) => request('POST', apiPaths.hdpDeviceReconfigure(deviceId), { body: payload }),
+    setDeviceIcon: (deviceId, icon) => request('PATCH', apiPaths.hdpDevice(deviceId), { body: { icon } }),
+    deleteDevice: (deviceId, force = false) => request('DELETE', apiPaths.hdpDevice(deviceId), { params: force ? { force: 1 } : {} }),
     listErsDevices: () => request('GET', apiPaths.ersDevices),
     createErsDevice: (payload) => request('POST', apiPaths.ersDevices, { body: payload }),
     setErsDeviceBindings: (id, ids) => request('PUT', apiPaths.ersDeviceBindings(id), { body: { hdp_external_ids: ids } }),
+    setErsDeviceTags: (id, ids) => request('PUT', apiPaths.ersDeviceTags(id), { body: { tag_ids: ids } }),
     listErsGroups: () => request('GET', apiPaths.ersGroups),
     createErsGroup: (payload, key) => request('POST', apiPaths.ersGroups, { body: payload, headers: key ? { 'Idempotency-Key': key } : undefined }),
     listErsRooms: () => request('GET', apiPaths.ersRooms),
@@ -124,6 +145,8 @@ export function createHomenaviClient({ baseUrl, fetchImpl = globalThis.fetch, ti
     patchErsRoom: (id, patch) => request('PATCH', apiPaths.ersRoom(id), { body: patch }),
     patchErsDevice: (id, patch) => request('PATCH', apiPaths.ersDevice(id), { body: patch }),
     listErsTags: () => request('GET', apiPaths.ersTags),
+    createErsTag: (payload) => request('POST', apiPaths.ersTags, { body: payload }),
+    deleteErsTag: (id) => request('DELETE', apiPaths.ersTag(id)),
     getDashboard: () => request('GET', apiPaths.dashboardMe),
     updateDashboard: (layoutVersion, doc) => request('PUT', apiPaths.dashboardMe, { body: { layout_version: layoutVersion, doc } }),
     getWidgetCatalog: () => request('GET', apiPaths.widgetCatalog),

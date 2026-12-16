@@ -3,17 +3,21 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, 
 import { AppState } from 'react-native';
 
 import { createIdempotencyKey } from '@/lib/pkce';
+import { connectInventoryRealtime } from '@/lib/inventoryRealtime';
 import { CACHE_DOMAINS, isSnapshotCurrent, type CacheDomain, type CacheSnapshot } from '@/lib/offlineCacheTypes';
 import { sanitizeOfflineDomain } from '@/lib/offlineSanitize';
 import { useSession } from '@/state/SessionProvider';
 import {
   buildInventoryView,
   buildPayloadForInput,
+  applyDeviceRealtimeMessage,
   createCorrelationId,
+  DEVICE_EVENT_FILTERS,
   formatFreshness,
   hydrateDeviceHubRecords,
   listLocalWidgetCatalog,
   publishDeviceHubDevices,
+  SharedMqttConnection,
   stateMatchesCommand,
   toMobileAutomation,
   toMobileDevice,
@@ -21,8 +25,6 @@ import {
   toMobileRooms,
 } from '@/shared/core';
 
-const DEVICE_POLL_MS = 5000;
-const INVENTORY_REFRESH_MS = 30000;
 const COMMAND_CONFIRM_TIMEOUT_MS = 10000;
 const DEVICE_CACHE_INTERVAL_MS = 30000;
 
@@ -42,6 +44,7 @@ type HomeDataContextValue = {
   cacheError: string;
   usingOfflineCache: boolean;
   domainErrors: Partial<Record<CacheDomain, string>>;
+  realtimeDisconnected: boolean;
   devices: any[];
   rawDevices: any[];
   groups: any[];
@@ -68,9 +71,7 @@ function list(value: any) {
   return Array.isArray(value) ? value : [];
 }
 
-function sleep(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
+type PendingCommand = { deviceId: string; payload: any; correlationId: string; resolve: (value: boolean) => void; timer: ReturnType<typeof setTimeout> };
 
 export function HomeDataProvider({ children }: { children: ReactNode }) {
   const { client, status, markUnauthorized, offlineCache, offlineCacheError, retry, getSessionEpoch } = useSession();
@@ -82,6 +83,7 @@ export function HomeDataProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState('');
   const [networkOffline, setNetworkOffline] = useState(false);
   const [serverUnreachable, setServerUnreachable] = useState(false);
+  const [realtimeDisconnected, setRealtimeDisconnected] = useState(false);
   const [lastUpdatedAt, setLastUpdatedAt] = useState(0);
   const [clock, setClock] = useState(() => Date.now());
   const [realtimeDevices, setRealtimeDevices] = useState<any[]>([]);
@@ -99,6 +101,8 @@ export function HomeDataProvider({ children }: { children: ReactNode }) {
   const [cacheSavedAt, setCacheSavedAt] = useState(0);
   const [cacheBytes, setCacheBytes] = useState(0);
   const recordsRef = useRef(new Map());
+  const pendingCommandsRef = useRef(new Map<string, PendingCommand>());
+  const runCleanupRef = useRef(new Set<() => void>());
   const appActiveRef = useRef(AppState.currentState === 'active');
   const requestsRef = useRef<Partial<Record<CacheDomain, number>>>({});
   const appliedRef = useRef<Partial<Record<CacheDomain, number>>>({});
@@ -110,6 +114,20 @@ export function HomeDataProvider({ children }: { children: ReactNode }) {
     requestsRef.current[domain] = sequence;
     return sequence;
   };
+
+  const finishCommand = useCallback((key: string, status: 'confirmed' | 'failed' | 'timed-out', error?: string) => {
+    const pending = pendingCommandsRef.current.get(key);
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    pendingCommandsRef.current.delete(key);
+    setCommands((current) => ({ ...current, [key]: { status, payload: pending.payload, ...(error ? { error } : {}) } }));
+    pending.resolve(status === 'confirmed');
+    if (status === 'confirmed') setTimeout(() => setCommands((current) => {
+      const next = { ...current };
+      if (next[key]?.status === 'confirmed') delete next[key];
+      return next;
+    }), 1500);
+  }, []);
 
   const handleFailure = useCallback((result: any) => {
     if (result?.status === 401 || result?.status === 403) markUnauthorized(result);
@@ -253,6 +271,116 @@ export function HomeDataProvider({ children }: { children: ReactNode }) {
   }, [applySnapshot, fetchSnapshot]);
 
   useEffect(() => {
+    if (!enabled || networkOffline || !client?.baseUrl || client.baseUrl.startsWith('demo:')) return undefined;
+    let disconnect: (() => void) | null = null;
+    const start = () => {
+      if (disconnect || !isCurrentSession()) return;
+      try {
+        disconnect = connectInventoryRealtime(client.baseUrl, () => {
+          if (isCurrentSession()) void loadAll({ silent: true });
+        });
+      } catch (reason) {
+        console.warn('Inventory updates are unavailable.', reason);
+      }
+    };
+    if (AppState.currentState === 'active') start();
+    const subscription = AppState.addEventListener('change', (next) => {
+      if (next === 'active') start();
+      else { disconnect?.(); disconnect = null; }
+    });
+    return () => { subscription.remove(); disconnect?.(); };
+  }, [client, enabled, isCurrentSession, loadAll, networkOffline]);
+
+  useEffect(() => {
+    if (!enabled || loading || networkOffline || !client?.baseUrl || client.baseUrl.startsWith('demo:')) return undefined;
+    let disconnect: (() => void) | null = null;
+    const start = () => {
+      if (disconnect || !isCurrentSession()) return;
+      let connection: InstanceType<typeof SharedMqttConnection>;
+      try { connection = new SharedMqttConnection({ path: '/ws/hdp', clientIdPrefix: 'mobile', baseUrl: client.baseUrl }); }
+      catch (reason) { console.warn('Device realtime connection could not start.', reason); setRealtimeDisconnected(true); return; }
+      const subscribed = new Set<string>();
+      let removalRefresh: ReturnType<typeof setTimeout> | null = null;
+      const unsubscribeStatus = connection.onStatus(({ connected, status }: { connected: boolean; status: string }) => {
+        if (!isCurrentSession()) return;
+        if (!connected) {
+          subscribed.clear();
+          if (status === 'error' || status === 'disconnected') setRealtimeDisconnected(true);
+        }
+        if (status === 'error') console.warn('Device realtime connection failed; reconnecting.');
+      });
+      const receive = ({ topic, payloadString }: { topic: string; payloadString: string }) => {
+        if (!isCurrentSession()) return;
+        const event = applyDeviceRealtimeMessage(recordsRef.current, topic, payloadString);
+        if (!event?.changed) return;
+        if (event.kind !== 'command') {
+          requestsRef.current.devices = (requestsRef.current.devices || 0) + 1;
+          const devices = publishDeviceHubDevices(recordsRef.current.entries());
+          setRealtimeDevices(devices);
+          const savedAt = Date.now();
+          setLastUpdatedAt(savedAt);
+          setCacheTimes((previous) => ({ ...previous, devices: savedAt }));
+          if (event.kind === 'removed' || event.kind === 'metadata') {
+            if (removalRefresh) clearTimeout(removalRefresh);
+            removalRefresh = setTimeout(() => {
+              removalRefresh = null;
+              if (isCurrentSession()) void loadAll({ silent: true });
+            }, 500);
+          }
+          if (offlineCache) {
+            try {
+              const rows = [...recordsRef.current.values()].filter((item) => item.__hasMetadata).map((item) => ({ ...item, state: item._last_state || {}, state_updated_at: item.stateUpdatedAt }));
+              pendingDeviceSnapshot.current = { domain: 'devices', savedAt, data: sanitizeOfflineDomain('devices', rows) };
+              const delay = Math.max(0, DEVICE_CACHE_INTERVAL_MS - (Date.now() - lastDeviceCacheWrite.current));
+              if (!delay) flushDeviceSnapshot();
+              else if (!deviceCacheTimer.current) deviceCacheTimer.current = setTimeout(flushDeviceSnapshot, delay);
+            } catch (reason) { setCacheError(reason instanceof Error ? reason.message : 'Offline data could not be saved.'); }
+          }
+          if (event.kind === 'state') {
+            const device = devices.find((item: any) => item.hdpId === event.id || item.id === event.id);
+            for (const [key, pending] of pendingCommandsRef.current) {
+              if (pending.deviceId === event.id && device && stateMatchesCommand(device, pending.payload)) finishCommand(key, 'confirmed');
+            }
+          }
+        } else if (event.result) {
+          for (const [key, pending] of pendingCommandsRef.current) {
+            if (pending.deviceId !== event.id || pending.correlationId !== event.result.corr) continue;
+            const resultStatus = String(event.result.status || '').toLowerCase();
+            if (event.result.success === false || ['failed', 'rejected', 'timeout', 'timed-out', 'expired'].includes(resultStatus)) {
+              finishCommand(key, 'failed', event.result.error || 'The device rejected the command.');
+            }
+          }
+        }
+      };
+      const unsubs = DEVICE_EVENT_FILTERS.map((filter: string) => connection.subscribe(filter, receive, { onSubscribed: ({ filter: acknowledged }: { filter: string }) => {
+        if (!isCurrentSession()) return;
+        subscribed.add(acknowledged);
+        if (subscribed.size === DEVICE_EVENT_FILTERS.length) {
+          setRealtimeDisconnected(false);
+          void loadAll({ silent: true });
+        }
+      } }));
+      disconnect = () => { if (removalRefresh) clearTimeout(removalRefresh); unsubs.forEach((unsubscribe: () => void) => unsubscribe()); unsubscribeStatus(); connection.dispose(); };
+    };
+    if (AppState.currentState === 'active') start();
+    const subscription = AppState.addEventListener('change', (next) => {
+      if (next === 'active') start();
+      else { disconnect?.(); disconnect = null; }
+    });
+    return () => { subscription.remove(); disconnect?.(); };
+  }, [client, enabled, finishCommand, flushDeviceSnapshot, isCurrentSession, loadAll, loading, networkOffline, offlineCache]);
+
+  useEffect(() => () => {
+    for (const pending of pendingCommandsRef.current.values()) {
+      clearTimeout(pending.timer);
+      pending.resolve(false);
+    }
+    pendingCommandsRef.current.clear();
+    for (const stop of runCleanupRef.current) stop();
+    runCleanupRef.current.clear();
+  }, []);
+
+  useEffect(() => {
     if (!offlineCache || !['ready', 'offline-ready'].includes(status)) return undefined;
     let active = true;
     void offlineCache.readAll().then((snapshots: CacheSnapshot[]) => {
@@ -294,13 +422,9 @@ export function HomeDataProvider({ children }: { children: ReactNode }) {
       if (wasActive && next !== 'active') flushDeviceSnapshot();
       if (!wasActive && next === 'active') void loadAll({ silent: true });
     });
-    const devicePoll = setInterval(() => { if (appActiveRef.current) void loadDevices(); }, DEVICE_POLL_MS);
-    const inventoryPoll = setInterval(() => { if (appActiveRef.current) void loadAll({ silent: true }); }, INVENTORY_REFRESH_MS);
     const clockTimer = setInterval(() => setClock(Date.now()), 30000);
     return () => {
       subscription.remove();
-      clearInterval(devicePoll);
-      clearInterval(inventoryPoll);
       clearInterval(clockTimer);
     };
   }, [enabled, flushDeviceSnapshot, loadAll, loadDevices]);
@@ -331,7 +455,7 @@ export function HomeDataProvider({ children }: { children: ReactNode }) {
   const devices = useMemo(() => rawDevices.map((device: any) => toMobileDevice(device)), [rawDevices]);
   const groups = useMemo(() => merged.groups.map((group: any) => toMobileGroup(group)), [merged.groups]);
   const rooms = useMemo(() => toMobileRooms(inventory.rooms, devices), [devices, inventory.rooms]);
-  const automations = useMemo(() => workflows.map((workflow) => toMobileAutomation(workflow, runsByWorkflow[workflow.id] || [])), [runsByWorkflow, workflows]);
+  const automations = useMemo(() => workflows.map((workflow) => toMobileAutomation(workflow, runsByWorkflow[workflow.id] || [], devices)), [devices, runsByWorkflow, workflows]);
   const widgetCatalog = useMemo(() => {
     const local = listLocalWidgetCatalog();
     const ids = new Set(remoteCatalog.map((item) => item?.id));
@@ -343,40 +467,31 @@ export function HomeDataProvider({ children }: { children: ReactNode }) {
     const key = device?.key || device?.commandDeviceId;
     const commandId = device?.commandDeviceId;
     if (!client || !commandId || offline || !payload) return false;
+    if (pendingCommandsRef.current.has(key)) return false;
     setCommands((current) => ({ ...current, [key]: { status: 'sending', payload } }));
-    const result = await client.sendDeviceCommand(commandId, { ...payload, correlation_id: createCorrelationId() });
-    if (!isCurrentSession()) return false;
+    const correlationId = createCorrelationId();
+    const completed = new Promise<boolean>((resolve) => {
+      const timer = setTimeout(() => finishCommand(key, 'timed-out', 'The device has not confirmed the change yet.'), COMMAND_CONFIRM_TIMEOUT_MS);
+      pendingCommandsRef.current.set(key, { deviceId: commandId, payload, correlationId, resolve, timer });
+    });
+    let result;
+    try { result = await client.sendDeviceCommand(commandId, { ...payload, correlation_id: correlationId }); }
+    catch (reason) { finishCommand(key, 'failed', reason instanceof Error ? reason.message : 'The command failed.'); return false; }
+    if (!isCurrentSession()) { finishCommand(key, 'failed', 'The session changed.'); return false; }
     if (!result.success) {
       handleFailure(result);
-      setCommands((current) => ({ ...current, [key]: { status: 'failed', payload, error: result.error || 'The command failed.' } }));
+      finishCommand(key, 'failed', result.error || 'The command failed.');
       return false;
     }
-    setCommands((current) => ({ ...current, [key]: { status: 'queued', payload } }));
-    const deadline = Date.now() + COMMAND_CONFIRM_TIMEOUT_MS;
-    while (Date.now() < deadline) {
-      await sleep(700);
-      const latest = await client.listDevices();
-      if (!isCurrentSession()) return false;
-      if (latest.success && Array.isArray(latest.data)) {
-        recordsRef.current = hydrateDeviceHubRecords(latest.data, recordsRef.current) || recordsRef.current;
-        const published = publishDeviceHubDevices(recordsRef.current.entries());
-        setRealtimeDevices(published);
-        setLastUpdatedAt(Date.now());
-        const updated = published.find((item: any) => item.hdpId === commandId || item.id === commandId);
-        if (updated && stateMatchesCommand(updated, payload)) {
-          setCommands((current) => ({ ...current, [key]: { status: 'confirmed', payload } }));
-          setTimeout(() => setCommands((current) => {
-            const next = { ...current };
-            if (next[key]?.status === 'confirmed') delete next[key];
-            return next;
-          }), 1500);
-          return true;
-        }
-      }
+    if (pendingCommandsRef.current.has(key)) setCommands((current) => ({ ...current, [key]: { status: 'queued', payload } }));
+    if (client.baseUrl.startsWith('demo:')) {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      await loadDevices();
+      const updated = publishDeviceHubDevices(recordsRef.current.entries()).find((item: any) => item.hdpId === commandId || item.id === commandId);
+      if (updated && stateMatchesCommand(updated, payload)) finishCommand(key, 'confirmed');
     }
-    setCommands((current) => ({ ...current, [key]: { status: 'timed-out', payload, error: 'The device has not confirmed the change yet.' } }));
-    return false;
-  }, [client, handleFailure, isCurrentSession, offline]);
+    return completed;
+  }, [client, finishCommand, handleFailure, isCurrentSession, loadDevices, offline]);
 
   const sendGroupPower = useCallback(async (group: any, on: boolean) => {
     const toggleInput = group?.quickControl?.toggleInput;
@@ -409,20 +524,56 @@ export function HomeDataProvider({ children }: { children: ReactNode }) {
       return false;
     }
     const runId = result.data.run_id;
-    for (let attempt = 0; attempt < 30; attempt += 1) {
-      await sleep(1000);
-      const run = await client.getRun(runId);
-      if (!isCurrentSession()) return false;
-      const runStatus = String(run.data?.run?.status || '').toLowerCase();
-      if (runStatus) setAutomationRuns((current) => ({ ...current, [automation.id]: runStatus }));
-      if (['success', 'succeeded', 'completed', 'failed', 'error', 'cancelled'].includes(runStatus)) {
-        const runs = await client.listRuns(automation.id, 3);
-        if (!isCurrentSession()) return false;
-        if (runs.success) setRunsByWorkflow((current) => ({ ...current, [automation.id]: list(runs.data?.runs) }));
-        return !['failed', 'error', 'cancelled'].includes(runStatus);
+    return new Promise<boolean>((resolve) => {
+      let done = false;
+      let socket: WebSocket | null = null;
+      let demoTimer: ReturnType<typeof setTimeout> | null = null;
+      const finish = (runStatus: string) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        if (demoTimer) clearTimeout(demoTimer);
+        runCleanupRef.current.delete(cancel);
+        if (socket) { socket.onmessage = null; socket.onerror = null; socket.onclose = null; socket.close(); }
+        if (isCurrentSession()) {
+          setAutomationRuns((current) => ({ ...current, [automation.id]: runStatus }));
+          void client.listRuns(automation.id, 3).then((runs) => {
+            if (isCurrentSession() && runs.success) setRunsByWorkflow((current) => ({ ...current, [automation.id]: list(runs.data?.runs) }));
+          }).catch((reason) => console.warn('Automation run history could not be refreshed.', reason));
+        }
+        resolve(['success', 'succeeded', 'completed'].includes(runStatus));
+      };
+      const cancel = () => finish('unknown');
+      const timer = setTimeout(cancel, 30000);
+      runCleanupRef.current.add(cancel);
+      if (!client.baseUrl.startsWith('demo:')) {
+        try {
+          const base = new URL(client.baseUrl);
+          const socketUrl = `${base.protocol === 'https:' ? 'wss:' : 'ws:'}//${base.host}${base.pathname.replace(/\/+$/, '')}/ws/automation/runs/${encodeURIComponent(runId)}`;
+          socket = new WebSocket(socketUrl);
+          socket.onmessage = (event) => {
+            try {
+              const message = JSON.parse(String(event.data));
+              if (message?.run_id && message.run_id !== runId) return;
+              if (message?.type === 'run_finished') finish(String(message.status || 'unknown').toLowerCase());
+              else if (message?.type === 'run_started' || message?.type === 'run_waiting') setAutomationRuns((current) => ({ ...current, [automation.id]: message.type === 'run_waiting' ? 'waiting' : 'running' }));
+            } catch (reason) { console.warn('Invalid automation run event.', reason); }
+          };
+          socket.onerror = () => { console.warn('Automation run stream disconnected.'); finish('unknown'); };
+          socket.onclose = () => finish('unknown');
+        } catch (reason) { console.warn('Automation run stream could not start.', reason); finish('unknown'); return; }
       }
-    }
-    return true;
+      const readInitialRun = () => {
+        void client.getRun(runId).then((run) => {
+          if (!isCurrentSession() || done) return;
+          const runStatus = String(run.data?.run?.status || '').toLowerCase();
+          if (['success', 'succeeded', 'completed', 'failed', 'error', 'cancelled'].includes(runStatus)) finish(runStatus);
+          else if (client.baseUrl.startsWith('demo:')) finish('unknown');
+        }).catch((reason) => { console.warn('Automation run could not be loaded.', reason); if (client.baseUrl.startsWith('demo:')) finish('unknown'); });
+      };
+      if (client.baseUrl.startsWith('demo:')) demoTimer = setTimeout(readInitialRun, 1300);
+      else readInitialRun();
+    });
   }, [client, handleFailure, isCurrentSession, offline]);
 
   const saveDashboardDoc = useCallback(async (doc: any) => {
@@ -479,6 +630,7 @@ export function HomeDataProvider({ children }: { children: ReactNode }) {
     cacheError: cacheError || offlineCacheError || '',
     usingOfflineCache: status === 'offline-ready',
     domainErrors,
+    realtimeDisconnected,
     devices,
     rawDevices,
     groups,
@@ -497,7 +649,7 @@ export function HomeDataProvider({ children }: { children: ReactNode }) {
     runAutomation,
     saveDashboardDoc,
     getWeather,
-  }), [automationRuns, automations, cacheBytes, cacheError, cacheSavedAt, cacheTimes, clock, commands, dashboard, devices, domainErrors, error, getWeather, groups, integrations, inventory.tags, lastUpdatedAt, loading, offline, offlineCache, offlineCacheError, rawDevices, refresh, refreshing, rooms, runAutomation, saveDashboardDoc, sendDeviceCommand, sendGroupPower, setAutomationEnabled, status, widgetCatalog]);
+  }), [automationRuns, automations, cacheBytes, cacheError, cacheSavedAt, cacheTimes, clock, commands, dashboard, devices, domainErrors, error, getWeather, groups, integrations, inventory.tags, lastUpdatedAt, loading, offline, offlineCache, offlineCacheError, rawDevices, realtimeDisconnected, refresh, refreshing, rooms, runAutomation, saveDashboardDoc, sendDeviceCommand, sendGroupPower, setAutomationEnabled, status, widgetCatalog]);
 
   return <HomeDataContext.Provider value={value}>{children}</HomeDataContext.Provider>;
 }

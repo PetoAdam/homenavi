@@ -15,6 +15,8 @@ import DeviceTile from './DeviceTile';
 import DevicePresentationSettings from './DevicePresentationSettings';
 import { deleteDevice, reconfigureDevice, sendDeviceCommand, setDeviceIcon } from '../../services/deviceHubService';
 import { patchErsDevice } from '../../services/entityRegistryService';
+import { extractMetricSeries, unitForHistoryMetric } from '../../core/deviceHistory';
+import { describeManagementLifecycle } from '../../core/deviceManagement';
 import HistoryChart from '../History/HistoryChart';
 import {
   applyPendingStateToDevice,
@@ -182,127 +184,6 @@ function TimePartsSelect({ value, onChange, ariaLabelPrefix }) {
       </div>
     </div>
   );
-}
-
-function parseBooleanish(value) {
-  if (typeof value === 'boolean') return value;
-  if (typeof value !== 'string') return null;
-  const v = value.trim().toLowerCase();
-  if (['true', 'on', '1', 'yes', 'enabled', 'active', 'detected', 'present', 'open'].includes(v)) return true;
-  if (['false', 'off', '0', 'no', 'disabled', 'inactive', 'clear', 'absent', 'closed'].includes(v)) return false;
-  return null;
-}
-
-function parseNumberish(value) {
-  if (typeof value === 'number' && Number.isFinite(value)) return value;
-  if (typeof value !== 'string') return null;
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-  const n = Number(trimmed);
-  return Number.isFinite(n) ? n : null;
-}
-
-function extractMetricSeries(points) {
-  const metricMap = new Map();
-  const reserved = new Set([
-    'schema', 'device_id', 'deviceid', 'external_id', 'externalid', 'protocol', 'topic', 'retained',
-    'ts', 'timestamp', 'time', 'received_at', 'receivedat',
-  ]);
-
-  const binaryKeys = new Set([
-    'state', 'on', 'power',
-    'contact', 'open', 'closed',
-    'occupancy', 'motion', 'presence',
-    'water_leak', 'leak', 'moisture',
-    'smoke', 'tamper',
-    'battery_low', 'low_battery',
-  ]);
-
-  (Array.isArray(points) ? points : []).forEach(p => {
-    const payload = p?.payload;
-    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return;
-
-    const rawState = payload.state;
-    const state = rawState && typeof rawState === 'object' && !Array.isArray(rawState)
-      ? rawState
-      : payload;
-
-    Object.entries(state).forEach(([key, raw]) => {
-      if (!key) return;
-      const keyLower = key.toLowerCase();
-      if (reserved.has(keyLower)) return;
-
-      let kind = null;
-      let value = null;
-
-      // Prefer numeric for numeric-like values. Only coerce 0/1 into boolean for known binary keys.
-      const num = parseNumberish(raw);
-      if (num !== null) {
-        if (binaryKeys.has(keyLower) && (num === 0 || num === 1)) {
-          kind = 'boolean';
-          value = num === 1;
-        } else {
-          kind = 'number';
-          value = num;
-        }
-      } else {
-        const bool = parseBooleanish(raw);
-        if (bool !== null) {
-          kind = 'boolean';
-          value = bool;
-        }
-      }
-
-      if (!kind) return;
-      if (!p?.ts) return;
-
-      const existing = metricMap.get(key) || { key, kind, series: [] };
-      // if we see mixed types, keep boolean if any values are booleanish, otherwise number
-      if (existing.kind !== kind) {
-        existing.kind = existing.kind === 'boolean' || kind === 'boolean' ? 'boolean' : 'number';
-      }
-      existing.series.push({ ts: p.ts, value });
-      metricMap.set(key, existing);
-    });
-  });
-
-  return Array.from(metricMap.values())
-    .sort((a, b) => a.key.localeCompare(b.key, undefined, { sensitivity: 'base' }));
-}
-
-function describeManagementLifecycle(result, action) {
-  const status = `${result?.status || ''}`.trim().toLowerCase();
-  const label = action?.label || 'Maintenance action';
-  switch (status) {
-    case 'accepted':
-    case 'queued':
-      return {
-        tone: 'info',
-        message: `${label} queued. Waiting for the adapter to start.`,
-      };
-    case 'in_progress':
-      return {
-        tone: 'info',
-        message: `${label} in progress. The adapter is currently reinterviewing the device.`,
-      };
-    case 'applied':
-      return {
-        tone: 'success',
-        message: `${label} completed successfully. Updated metadata and capabilities should now be reflected on the device.`,
-      };
-    case 'failed':
-    case 'rejected':
-    case 'timeout':
-      return {
-        tone: 'error',
-        message: result?.error || `${label} failed.`,
-      };
-    default:
-      return {
-        tone: 'info',
-        message: `${label} queued.`,
-      };
-  }
 }
 
 export default function DeviceDetail() {
@@ -798,27 +679,7 @@ export default function DeviceDetail() {
     return raw;
   }, [historyPoints, order]);
 
-  const unitForMetric = useCallback((key) => {
-    const k = (key || '').toString().toLowerCase();
-    const fallback = {
-      temperature: '°C',
-      humidity: '%',
-      battery: '%',
-      voltage: 'mV',
-      linkquality: 'lqi',
-    };
-
-    const caps = Array.isArray(device?.capabilities) ? device.capabilities : [];
-    for (const cap of caps) {
-      if (!cap || typeof cap !== 'object') continue;
-      const id = (cap.id || cap.property || cap.name || '').toString().toLowerCase();
-      if (id && id === k) {
-        const unit = cap.unit || cap.units || '';
-        return unit || (fallback[k] || '');
-      }
-    }
-    return fallback[k] || '';
-  }, [device?.capabilities]);
+  const unitForMetric = useCallback((key) => unitForHistoryMetric(device, key), [device]);
 
   const originRefs = useRef(new Map());
   const overlayCardRef = useRef(null);

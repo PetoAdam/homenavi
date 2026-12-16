@@ -3,11 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const clients = vi.hoisted(() => []);
 vi.mock('paho-mqtt', () => ({ default: { Client: class {
-  constructor() { clients.push(this); this.connected = false; }
+  constructor() { clients.push(this); this.connected = false; this.subscriptions = []; }
   connect(options) { this.options = options; }
   isConnected() { return this.connected; }
   disconnect() { this.connected = false; }
-  subscribe() {}
+  subscribe(topic, options) { this.subscriptions.push({ topic, options }); }
   unsubscribe() {}
 } } }));
 
@@ -68,6 +68,22 @@ describe('realtime resume recovery', () => {
     const unsubscribe = connection.subscribe('test/#', vi.fn());
     window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
     expect(clients).toHaveLength(2);
+    unsubscribe();
+  });
+
+  it('retries a broker subscription after a failed acknowledgement', () => {
+    const connection = getSharedMqttConnection({ path: '/ws/subscription-retry' });
+    const unsubscribe = connection.subscribe('test/#', vi.fn());
+    const client = clients.at(-1);
+    client.connected = true;
+    client.options.onSuccess();
+    expect(client.subscriptions).toHaveLength(1);
+    client.subscriptions[0].options.onFailure(new Error('temporary failure'));
+    vi.advanceTimersByTime(1500);
+    expect(clients).toHaveLength(2);
+    clients[1].connected = true;
+    clients[1].options.onSuccess();
+    expect(clients[1].subscriptions).toHaveLength(1);
     unsubscribe();
   });
 });

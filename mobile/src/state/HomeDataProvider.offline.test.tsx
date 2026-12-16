@@ -1,7 +1,7 @@
 import { beforeEach, expect, jest, test } from '@jest/globals';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { AppState, Pressable, Text, View } from 'react-native';
 import { getNetworkStateAsync } from 'expo-network';
 
 import { createDemoClient } from '@/demo/demoClient';
@@ -14,6 +14,8 @@ const mockRetry = jest.fn<() => Promise<void>>();
 const mockUnauthorized = jest.fn();
 const mockWrite = jest.fn<(snapshot: CacheSnapshot) => Promise<void>>();
 const mockRead = jest.fn<() => Promise<CacheSnapshot[]>>();
+const mockDisconnect = jest.fn();
+const mockRealtime = jest.fn<(baseUrl: string, onChange: () => void) => () => void>();
 const mockCache: OfflineCache = {
   identity: { serverId: 'home', userId: 'user', role: 'resident', verifiedAt: Date.now() },
   readAll: () => mockRead(),
@@ -26,6 +28,7 @@ const mockCache: OfflineCache = {
 };
 let mockSession: any;
 jest.mock('@/state/SessionProvider', () => ({ useSession: () => mockSession }));
+jest.mock('@/lib/inventoryRealtime', () => ({ connectInventoryRealtime: (baseUrl: string, onChange: () => void) => mockRealtime(baseUrl, onChange) }));
 
 function Probe() {
   const home = useHomeData();
@@ -51,8 +54,27 @@ async function snapshots() {
 beforeEach(() => {
   mockEpoch = 0;
   mockRead.mockReset(); mockWrite.mockReset(); mockRetry.mockReset(); mockUnauthorized.mockReset();
+  mockRealtime.mockReset(); mockDisconnect.mockClear(); mockRealtime.mockReturnValue(mockDisconnect);
   mockWrite.mockResolvedValue(); mockRetry.mockResolvedValue();
   mockSession = { client: null, status: 'offline-ready', offlineCache: mockCache, markUnauthorized: mockUnauthorized, retry: mockRetry, getSessionEpoch: () => mockEpoch };
+});
+
+test('refreshes home data on inventory events and closes the socket on unmount', async () => {
+  const descriptor = Object.getOwnPropertyDescriptor(AppState, 'currentState');
+  if (!descriptor) throw new Error('App state mock is unavailable.');
+  Object.defineProperty(AppState, 'currentState', { configurable: true, value: 'active' });
+  try {
+    const demo = createDemoClient();
+    const listRooms = jest.spyOn(demo, 'listErsRooms');
+    mockSession = { ...mockSession, status: 'ready', client: { ...demo, baseUrl: 'https://home.example' }, offlineCache: null };
+    const view = await render(<HomeDataProvider><Probe /></HomeDataProvider>);
+    await waitFor(() => expect(mockRealtime).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(listRooms).toHaveBeenCalledTimes(1));
+    await act(async () => { mockRealtime.mock.calls[0][1](); });
+    await waitFor(() => expect(listRooms).toHaveBeenCalledTimes(2));
+    await view.unmount();
+    expect(mockDisconnect).toHaveBeenCalledTimes(1);
+  } finally { Object.defineProperty(AppState, 'currentState', descriptor); }
 });
 
 test('hydrates backend-shaped snapshots after an offline cold start and blocks mutations', async () => {

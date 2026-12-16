@@ -42,6 +42,18 @@ beforeEach(() => {
   mockResult = undefined;
 });
 
+test('expands a measured widget without internal scrolling or saving the layout', async () => {
+  await render(<GestureHandlerRootView><HomeScreen /></GestureHandlerRootView>);
+  await fireEvent(screen.getByTestId('widget-content-a'), 'layout', { nativeEvent: { layout: { width: 300, height: 300 } } });
+  let items = screen.getAllByTestId('dashboard-grid-item');
+  expect(StyleSheet.flatten(items[0].props.style).height).toBe(350);
+  expect(StyleSheet.flatten(items[1].props.style).top).toBe(7 * 53);
+  await fireEvent.press(screen.getByLabelText('Edit dashboard'));
+  items = screen.getAllByTestId('dashboard-grid-item');
+  expect(StyleSheet.flatten(items[0].props.style).height).toBe(350);
+  expect(mockSave).not.toHaveBeenCalled();
+});
+
 test('settings preserve the whole document and propagate version conflicts', async () => {
   mockSave.mockResolvedValueOnce({ ok: false, conflict: true, error: 'Conflict' });
   await render(<GestureHandlerRootView><HomeScreen /></GestureHandlerRootView>);

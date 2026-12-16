@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, usePanGesture, usePinchGesture, useSimultaneousGestures } from 'react-native-gesture-handler';
 import Animated, { useAnimatedReaction, useAnimatedStyle, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -6,7 +6,8 @@ import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Polygon } from 'react-native-svg';
 
 import { deviceIcon } from '@/components/devices/DeviceComponents';
-import { clampMapOffset, mapFrame, pinchMapOffset } from '@/components/map/mapViewport';
+import { clusterMapDevices } from '@/components/map/clusterMapDevices';
+import { clampMapOffset, focusMapRoom, mapFrame, pinchMapOffset } from '@/components/map/mapViewport';
 import { Icon } from '@/components/ui/primitives';
 import { pointInPolygon } from '@/shared/core';
 import { colors, radii, spacing, touchTarget } from '@/theme/tokens';
@@ -30,7 +31,7 @@ type MapRoom = {
 };
 
 const DEVICE_ZOOM = 2;
-const MAX_ZOOM = 4;
+const MAX_ZOOM = 6;
 const LOCATION_ICON_SIZE = 26;
 const ICON_CLEARANCE = LOCATION_ICON_SIZE / 2 + 2;
 const ROOM_LABEL_SIZE = 44;
@@ -161,6 +162,8 @@ function InteractivePlan({ rooms, devices, bounds, selectedRoomId, onSelect, onS
   const height = Math.max(190, Math.min(320, screenHeight * 0.38));
   const [width, setWidth] = useState(0);
   const [showDevices, setShowDevices] = useState(false);
+  const [clusterZoom, setClusterZoom] = useState(1);
+  const [selectedClusterKeys, setSelectedClusterKeys] = useState<string[] | null>(null);
   const zoom = useSharedValue(1);
   const x = useSharedValue(0);
   const y = useSharedValue(0);
@@ -175,6 +178,8 @@ function InteractivePlan({ rooms, devices, bounds, selectedRoomId, onSelect, onS
   const mapWidth = bounds.width * fit;
   const mapHeight = bounds.height * fit;
   const geometry = { width, height, mapWidth, mapHeight };
+  const clusters = useMemo(() => clusterMapDevices(devices, fit * clusterZoom, showDevices), [clusterZoom, devices, fit, showDevices]);
+  const selectedCluster = selectedClusterKeys ? devices.filter((device) => selectedClusterKeys.includes(device.key)) : null;
   const canPan = useDerivedValue(() => zoom.value > 1.01);
 
   useEffect(() => {
@@ -185,6 +190,9 @@ function InteractivePlan({ rooms, devices, bounds, selectedRoomId, onSelect, onS
 
   useAnimatedReaction(() => zoom.value >= DEVICE_ZOOM, (next, previous) => {
     if (next !== previous) scheduleOnRN(setShowDevices, next);
+  });
+  useAnimatedReaction(() => Math.floor(zoom.value * 4) / 4, (next, previous) => {
+    if (next !== previous) scheduleOnRN(setClusterZoom, next);
   });
 
   const clearGesture = (session: number) => {
@@ -237,6 +245,14 @@ function InteractivePlan({ rooms, devices, bounds, selectedRoomId, onSelect, onS
     zoom.set(withTiming(next, { duration: 180 }));
   };
   const selectDevice = onSelectDevice ? (device: MapDevice) => { if (!didMove.get()) onSelectDevice(device); } : undefined;
+  const focusRoom = () => {
+    const room = rooms.find((item) => item.id === selectedRoomId);
+    if (!room || !width) return;
+    const target = focusMapRoom(geometry, bounds, room.geometry, MAX_ZOOM);
+    x.set(withTiming(target.x, { duration: 180 }));
+    y.set(withTiming(target.y, { duration: 180 }));
+    zoom.set(withTiming(target.zoom, { duration: 180 }));
+  };
 
   return (
     <View style={styles.wrap}>
@@ -245,11 +261,13 @@ function InteractivePlan({ rooms, devices, bounds, selectedRoomId, onSelect, onS
           {width > 0 ? (
             <Animated.View testID="map-diagram" style={[styles.diagram, diagramStyle]}>
               <MapShapes rooms={rooms} bounds={bounds} selectedRoomId={selectedRoomId} onSelect={(id) => { if (!didMove.get()) onSelect?.(id); }} compact={false} devices={devices} iconScale={showDevices ? 0 : fit} />
-              {devices.map((device) => device.mapPosition ? (
-                showDevices
-                  ? <DeviceMarker key={device.key} device={device} left={((device.mapPosition.x - bounds.minX) / bounds.width) * 100} top={((device.mapPosition.y - bounds.minY) / bounds.height) * 100} onSelect={selectDevice} />
-                  : <DeviceLocationIcon key={device.key} device={device} left={((device.mapPosition.x - bounds.minX) / bounds.width) * 100} top={((device.mapPosition.y - bounds.minY) / bounds.height) * 100} onSelect={selectDevice} />
-              ) : null)}
+              {clusters.map((cluster) => {
+                const left = ((cluster.x - bounds.minX) / bounds.width) * 100;
+                const top = ((cluster.y - bounds.minY) / bounds.height) * 100;
+                if (cluster.devices.length > 1) return <Pressable key={cluster.key} accessibilityRole="button" accessibilityLabel={`Show ${cluster.devices.length} nearby devices: ${cluster.devices.slice(0, 2).map((device) => device.name).join(', ')}`} accessibilityHint="Opens a list of devices at this location." onPress={() => { if (!didMove.get()) setSelectedClusterKeys(cluster.devices.map((device) => device.key)); }} style={[styles.locationTarget, { left: `${left}%`, top: `${top}%` }]}><View style={styles.clusterIcon}><Text style={styles.clusterText}>{cluster.devices.length}</Text></View></Pressable>;
+                const device = cluster.devices[0];
+                return showDevices ? <DeviceMarker key={cluster.key} device={device} left={left} top={top} onSelect={selectDevice} /> : <DeviceLocationIcon key={cluster.key} device={device} left={left} top={top} onSelect={selectDevice} />;
+              })}
             </Animated.View>
           ) : null}
         </View>
@@ -259,8 +277,10 @@ function InteractivePlan({ rooms, devices, bounds, selectedRoomId, onSelect, onS
         <Pressable accessibilityRole="button" accessibilityLabel="Zoom out" onPress={() => changeZoom(-1)} style={styles.zoomButton}><Icon name="remove" size={18} /></Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Reset map zoom" onPress={() => changeZoom(0)} style={styles.zoomButton}><Icon name="scan-outline" size={18} /></Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Zoom in" onPress={() => changeZoom(1)} style={styles.zoomButton}><Icon name="add" size={18} /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Focus selected room" accessibilityState={{ disabled: !selectedRoomId }} disabled={!selectedRoomId} onPress={focusRoom} style={[styles.zoomButton, !selectedRoomId && styles.disabled]}><Icon name="locate-outline" size={18} /></Pressable>
         {onEdit ? <Pressable accessibilityRole="button" accessibilityLabel="Edit map" accessibilityState={{ disabled: editDisabled }} disabled={editDisabled} onPress={onEdit} style={[styles.zoomButton, editDisabled && { opacity: 0.4 }]}><Icon name="create-outline" size={19} color={colors.primaryLight} /></Pressable> : null}
       </View>
+      {selectedCluster ? <View style={styles.clusterPanel}><View style={styles.clusterHeader}><Text style={styles.roomName}>Nearby devices</Text><Pressable accessibilityRole="button" accessibilityLabel="Close nearby devices" onPress={() => setSelectedClusterKeys(null)} style={styles.clusterClose}><Icon name="close" size={22} /></Pressable></View>{selectedCluster.map((device) => <Pressable key={device.key} accessibilityRole="button" accessibilityLabel={`Open ${device.name} controls from nearby devices`} onPress={() => { setSelectedClusterKeys(null); selectDevice?.(device); }} style={styles.clusterRow}><Icon name={deviceIcon(device)} size={19} color={colors.primaryLight} /><View style={styles.clusterDevice}><Text numberOfLines={1} style={styles.clusterName}>{device.name}</Text>{device.favoriteFields.slice(0, 2).map((field) => <Text key={field.key} numberOfLines={1} style={styles.clusterField}>{field.label}: {device.availability === 'unavailable' ? '—' : `${field.displayValue}${field.unit ? ` ${field.unit}` : ''}`}</Text>)}</View><Icon name="chevron-forward" size={18} color={colors.muted} /></Pressable>)}</View> : null}
     </View>
   );
 }
@@ -304,6 +324,16 @@ const styles = StyleSheet.create({
   locationTarget: { position: 'absolute', width: touchTarget, height: touchTarget, marginLeft: -touchTarget / 2, marginTop: -touchTarget / 2, alignItems: 'center', justifyContent: 'center' },
   locationIcon: { width: LOCATION_ICON_SIZE, height: LOCATION_ICON_SIZE, alignItems: 'center', justifyContent: 'center', borderRadius: LOCATION_ICON_SIZE / 2, borderWidth: 1, borderColor: colors.primaryLight, backgroundColor: colors.surfaceDeep },
   locationIconUnavailable: { borderColor: colors.muted },
+  clusterIcon: { minWidth: 30, height: 30, borderRadius: 15, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySurface, borderWidth: 1, borderColor: colors.primaryLight },
+  clusterText: { color: colors.text, fontSize: 13, fontWeight: '800' },
+  clusterPanel: { padding: spacing.md, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.borderSoft, backgroundColor: colors.surface },
+  clusterHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: spacing.sm },
+  clusterRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderTopWidth: 1, borderTopColor: colors.borderSoft },
+  clusterClose: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  clusterDevice: { flex: 1, minWidth: 0 },
+  clusterName: { color: colors.text, fontWeight: '600' },
+  clusterField: { color: colors.muted, fontSize: 12, marginTop: 2 },
+  disabled: { opacity: 0.4 },
   markerAnchor: { position: 'absolute', width: 160, marginLeft: -80, marginTop: -26 },
   marker: { padding: 7, borderRadius: radii.lg, borderWidth: 1, borderColor: 'rgba(190, 232, 209, 0.32)', backgroundColor: 'rgba(38, 53, 60, 0.97)' },
   markerPressed: { opacity: 0.75 },

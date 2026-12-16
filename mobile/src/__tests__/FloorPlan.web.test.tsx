@@ -5,6 +5,8 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { FloorPlan } from '@/components/map/FloorPlan';
 
+jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+
 afterEach(() => { jest.restoreAllMocks(); });
 
 test('selects a room from its web map shape without native responder props', async () => {

@@ -25,13 +25,13 @@ test('retains backend device and registry semantics while excluding secrets', ()
 });
 
 test('keeps safe dashboard layouts and automation summaries without integration payloads or workflow arguments', () => {
-  const dashboard = { dashboard_id: 'd', layout_version: 3, doc: { items: [{ instance_id: 'one', widget_type: 'homenavi.device', settings: { device_id: 'ers-1', password: 'secret' } }, { instance_id: 'two', widget_type: 'vendor.widget', settings: { token: 'secret' } }], layouts_by_cols: { 1: [{ i: 'one', x: 0, y: 0, w: 1, h: 4 }, { i: 'two', x: 0, y: 4, w: 1, h: 4 }] } } };
+  const dashboard = { dashboard_id: 'd', layout_version: 3, doc: { items: [{ instance_id: 'one', widget_type: 'homenavi.device', settings: { device_id: 'ers-1', password: 'secret' } }, { instance_id: 'two', widget_type: 'vendor.widget', settings: { token: 'secret' } }], layouts_by_cols: { 1: [{ i: 'one', x: 0, y: 0, w: 1, h: 4, mobile_height_explicit: true }, { i: 'two', x: 0, y: 4, w: 1, h: 4 }] } } };
   const workflows = { workflows: [{ id: 'w', name: 'Morning', enabled: true, source_code: 'secret', definition: { nodes: [{ id: 'trigger', kind: 'trigger.schedule', data: { cron: '0 0 7 * * *' } }, { id: 'action', kind: 'action.send_command', data: { args: { token: 'secret' } } }] } }] };
   const cleanDashboard = sanitizeOfflineDomain('dashboard', dashboard) as any;
   const cleanWorkflows = sanitizeOfflineDomain('automations', workflows) as any;
   expect(JSON.stringify([cleanDashboard, cleanWorkflows])).not.toContain('secret');
   expect(cleanDashboard.offline_omitted_widgets).toBe(1);
-  expect(cleanDashboard.doc.layouts_by_cols['1']).toEqual([expect.objectContaining({ i: 'one', h: 4 })]);
+  expect(cleanDashboard.doc.layouts_by_cols['1']).toEqual([expect.objectContaining({ i: 'one', h: 4, mobile_height_explicit: true })]);
   expect(toMobileAutomation(cleanWorkflows.workflows[0]).triggerSummaries).toEqual(['Every day at 07:00']);
   expect(() => sanitizeOfflineDomain('rooms', [{ id: 'r', meta: { map: { points: [{ x: 'bad', y: 1 }] } } }])).toThrow('geometry');
 });

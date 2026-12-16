@@ -1,15 +1,27 @@
 import Slider from '@react-native-community/slider';
 import { useState } from 'react';
+import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
 
 import { Button, Card, Chip, HnSwitch, Icon, IconBubble, IconName } from '@/components/ui/primitives';
 import { Sheet } from '@/components/ui/Sheet';
 import { useToast } from '@/components/ui/Toast';
 import { CommandState, useHomeData } from '@/state/HomeDataProvider';
-import { buildDeviceCommand, buildPowerCommand, deviceControls, formatFreshness } from '@/shared/core';
+import { buildDeviceCommand, buildPowerCommand, deviceControls, formatFreshness, resolveDisplayComponent } from '@/shared/core';
 import { colors, radii, spacing } from '@/theme/tokens';
 
 export function deviceIcon(device: any): IconName {
+  const manual: Partial<Record<string, IconName>> = {
+    home: 'home-outline', light: 'bulb-outline', plug: 'power-outline', switch: 'flash-outline',
+    thermostat: 'thermometer-outline', cooling: 'snow-outline', wind: 'leaf-outline', weather: 'partly-sunny-outline',
+    rain: 'rainy-outline', cloud: 'cloud-outline', sensor: 'hardware-chip-outline', door: 'enter-outline',
+    lock: 'lock-closed-outline', water: 'water-outline', fire: 'flame-outline', battery: 'battery-half-outline',
+    security: 'shield-checkmark-outline', camera: 'videocam-outline', fan: 'aperture-outline', audio: 'musical-notes-outline',
+    antenna: 'radio-outline', cleaning: 'sparkles-outline', settings: 'settings-outline', key: 'key-outline',
+  };
+  const icon = typeof device?.icon === 'string' ? device.icon.toLowerCase() : '';
+  if (manual[icon]) return manual[icon];
   const text = `${device?.icon || ''} ${device?.type || ''} ${device?.raw?.description || ''}`.toLowerCase();
   if (/(bulb|light|lamp)/.test(text)) return 'bulb-outline';
   if (/(plug|socket|outlet|power)/.test(text)) return 'power-outline';
@@ -91,29 +103,44 @@ export function DeviceCard({ device, onOpen }: { device: any; onOpen: () => void
   );
 }
 
-function ControlRow({ device, control, disabled, onCommit }: { device: any; control: any; disabled: boolean; onCommit: (control: any, value: any) => void }) {
+export function ControlRow({ device, control, disabled, onCommit }: { device: any; control: any; disabled: boolean; onCommit: (control: any, value: any) => void }) {
   const [draft, setDraft] = useState<number | null>(null);
-  if (control.kind === 'toggle') {
+  const [colorDraft, setColorDraft] = useState<string | null>(null);
+  const [colorError, setColorError] = useState('');
+  if (control.kind === 'toggle' || control.kind === 'checkbox') {
     return (
       <View style={styles.controlRow}>
-        <View style={styles.flex}><Text style={styles.controlLabel}>{control.label}</Text><Text style={styles.controlValue}>{control.value ? 'On' : 'Off'}</Text></View>
-        <HnSwitch label={`${device.name} ${control.label}`} value={Boolean(control.value)} disabled={disabled} onChange={(next) => onCommit(control, next)} />
+        <View style={styles.flex}><Text style={styles.controlLabel}>{control.label}</Text><Text style={styles.controlValue}>{control.mixed ? (control.annotation || 'Mixed') : control.value ? 'On' : 'Off'}</Text></View>
+        {control.kind === 'checkbox' ? <Pressable accessibilityRole="checkbox" accessibilityLabel={`${device.name} ${control.label}`} accessibilityState={{ checked: control.mixed ? 'mixed' : Boolean(control.value), disabled }} disabled={disabled} onPress={() => onCommit(control, control.mixed ? true : !control.value)} style={styles.stepButton}><Icon name={control.mixed ? 'remove-outline' : control.value ? 'checkbox-outline' : 'square-outline'} /></Pressable> : <HnSwitch label={`${device.name} ${control.label}`} value={Boolean(control.value)} mixed={control.mixed} disabled={disabled} onChange={(next) => onCommit(control, next)} />}
       </View>
     );
   }
-  if ((control.kind === 'slider' || control.kind === 'number') && Number.isFinite(control.min) && Number.isFinite(control.max)) {
+  if ((control.kind === 'slider' || control.kind === 'stepper' || (control.kind === 'number' && !control.presentationOverride)) && Number.isFinite(control.min) && Number.isFinite(control.max)) {
     const step = control.step || 1;
     const current = draft ?? control.value;
-    const numeric = Number.isFinite(Number(current)) && current !== '' ? Number(current) : control.min;
+    const numeric = Math.max(control.min, Math.min(control.max, Number.isFinite(Number(current)) && current !== '' ? Number(current) : control.min));
+    const excluded = Array.isArray(control.raw?.range?.except) ? control.raw.range.except : [];
+    const nextValue = (direction: number) => {
+      let candidate = numeric;
+      for (let index = 0; index <= excluded.length; index += 1) {
+        const next = candidate + direction * step;
+        if (next < control.min || next > control.max || next === candidate) return numeric;
+        candidate = next;
+        if (!excluded.some((value: unknown) => typeof value === 'number' && Math.abs(value - candidate) <= Number.EPSILON * Math.max(1, Math.abs(value), Math.abs(candidate)) * 4)) return candidate;
+      }
+      return numeric;
+    };
+    const lower = nextValue(-1), higher = nextValue(1);
     return (
       <View style={styles.controlBlock}>
         <View style={styles.controlRow}>
           <Text style={styles.controlLabel}>{control.label}</Text>
-          <Text style={styles.controlValue}>{numeric}{control.unit ? ` ${control.unit}` : ''}</Text>
+          <Text style={styles.controlValue}>{control.mixed && draft === null ? 'Mixed' : `${numeric}${control.unit ? ` ${control.unit}` : ''}`}</Text>
         </View>
+        {control.mixed && control.annotation ? <Text style={styles.hint}>{control.annotation}</Text> : null}
         <View style={styles.sliderRow}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Decrease ${control.label}`} disabled={disabled || numeric <= control.min} onPress={() => onCommit(control, Math.max(control.min, numeric - step))} style={styles.stepButton}><Icon name="remove" /></Pressable>
-          <Slider
+          <Pressable accessibilityRole="button" accessibilityLabel={`Decrease ${control.label}`} disabled={disabled || lower === numeric} onPress={() => onCommit(control, lower)} style={styles.stepButton}><Icon name="remove" /></Pressable>
+          {control.kind !== 'stepper' ? <Slider
             accessibilityLabel={control.label}
             style={styles.slider}
             minimumValue={control.min}
@@ -126,17 +153,18 @@ function ControlRow({ device, control, disabled, onCommit }: { device: any; cont
             thumbTintColor="#ffffff"
             onValueChange={setDraft}
             onSlidingComplete={(value) => { setDraft(null); onCommit(control, value); }}
-          />
-          <Pressable accessibilityRole="button" accessibilityLabel={`Increase ${control.label}`} disabled={disabled || numeric >= control.max} onPress={() => onCommit(control, Math.min(control.max, numeric + step))} style={styles.stepButton}><Icon name="add" /></Pressable>
+          /> : <Text style={styles.controlValue}>{numeric}{control.unit ? ` ${control.unit}` : ''}</Text>}
+          <Pressable accessibilityRole="button" accessibilityLabel={`Increase ${control.label}`} disabled={disabled || higher === numeric} onPress={() => onCommit(control, higher)} style={styles.stepButton}><Icon name="add" /></Pressable>
         </View>
       </View>
     );
   }
-  if (control.kind === 'select' && control.options.length) {
+  if (['select', 'segmented', 'radio', 'buttons'].includes(control.kind) && control.options.length) {
     return (
       <View style={styles.controlBlock}>
         <Text style={styles.controlLabel}>{control.label}</Text>
-        <View style={styles.options}>{control.options.map((option: any) => <Chip key={option.value} label={option.label} selected={String(control.value) === option.value} onPress={() => !disabled && onCommit(control, option.value)} />)}</View>
+        {control.mixed ? <Text style={styles.hint}>{control.annotation || 'Mixed values'}</Text> : null}
+        <View style={styles.options}>{control.options.map((option: any) => <Chip key={option.value} label={option.label} selected={!control.mixed && String(control.value) === option.value} disabled={disabled} onPress={() => onCommit(control, option.value)} />)}</View>
       </View>
     );
   }
@@ -145,11 +173,17 @@ function ControlRow({ device, control, disabled, onCommit }: { device: any; cont
     return (
       <View style={styles.controlBlock}>
         <Text style={styles.controlLabel}>{control.label}</Text>
-        <View style={styles.options}>{swatches.map((swatch) => <Pressable key={swatch} accessibilityRole="button" accessibilityLabel={`Set color ${swatch}`} accessibilityState={{ selected: String(control.value).toUpperCase() === swatch, disabled }} disabled={disabled} onPress={() => onCommit(control, swatch)} style={[styles.swatch, { backgroundColor: swatch }, String(control.value).toUpperCase() === swatch && styles.swatchSelected]} />)}</View>
+        {control.mixed ? <Text style={styles.hint}>{control.annotation || 'Mixed values'}</Text> : null}
+        <View style={styles.options}>{swatches.map((swatch) => <Pressable key={swatch} accessibilityRole="button" accessibilityLabel={`Set color ${swatch}`} accessibilityState={{ selected: !control.mixed && String(control.value).toUpperCase() === swatch, disabled }} disabled={disabled} onPress={() => onCommit(control, swatch)} style={[styles.swatch, { backgroundColor: swatch }, !control.mixed && String(control.value).toUpperCase() === swatch && styles.swatchSelected]} />)}</View>
+        <View style={styles.sliderRow}>
+          <TextInput accessibilityLabel={`${control.label} hex color`} editable={!disabled} value={colorDraft ?? String(control.value ?? '')} onChangeText={(text) => { setColorDraft(text); setColorError(''); }} autoCapitalize="characters" autoCorrect={false} placeholder="#RRGGBB" placeholderTextColor={colors.muted} style={styles.textInput} />
+          <Pressable accessibilityRole="button" accessibilityLabel={`Set ${control.label} color`} disabled={disabled} onPress={() => { const value = (colorDraft ?? String(control.value ?? '')).trim(); if (!/^#[0-9a-f]{6}$/i.test(value)) { setColorError('Enter a color as #RRGGBB.'); return; } setColorError(''); setColorDraft(null); onCommit(control, value.toUpperCase()); }} style={[styles.stepButton, disabled && styles.disabledControl]}><Icon name="checkmark" size={18} /></Pressable>
+        </View>
+        {colorError ? <Text accessibilityRole="alert" style={styles.controlError}>{colorError}</Text> : null}
       </View>
     );
   }
-  if (['number', 'slider', 'text', 'textarea'].includes(control.kind)) {
+  if (['number', 'slider', 'stepper', 'text', 'textarea'].includes(control.kind)) {
     return <TextControl control={control} disabled={disabled} onCommit={onCommit} />;
   }
   return <View style={styles.controlBlock}><Text style={styles.controlLabel}>{control.label}</Text><Text style={styles.hint}>This control is not available in the mobile app yet.</Text></View>;
@@ -158,7 +192,7 @@ function ControlRow({ device, control, disabled, onCommit }: { device: any; cont
 function TextControl({ control, disabled, onCommit }: { control: any; disabled: boolean; onCommit: (control: any, value: any) => void }) {
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState('');
-  const numeric = control.kind === 'number' || control.kind === 'slider';
+  const numeric = control.kind === 'number' || control.kind === 'slider' || control.kind === 'stepper';
   const value = draft ?? String(control.value ?? '');
   const save = () => {
     const number = Number(value);
@@ -173,6 +207,7 @@ function TextControl({ control, disabled, onCommit }: { control: any; disabled: 
   return (
     <View style={styles.controlBlock}>
       <Text style={styles.controlLabel}>{control.label}{control.unit ? ` (${control.unit})` : ''}</Text>
+      {control.mixed ? <Text style={styles.hint}>{control.annotation || 'Mixed values'}</Text> : null}
       <View style={styles.sliderRow}>
         <TextInput accessibilityLabel={control.label} editable={!disabled} value={value} onChangeText={(text) => { setDraft(text); setError(''); }} keyboardType={numeric ? 'numbers-and-punctuation' : 'default'} multiline={control.kind === 'textarea'} style={styles.textInput} />
         <Pressable accessibilityRole="button" accessibilityLabel={`Set ${control.label}`} disabled={disabled} onPress={save} style={[styles.stepButton, disabled && styles.disabledControl]}><Icon name="checkmark" size={18} /></Pressable>
@@ -180,6 +215,21 @@ function TextControl({ control, disabled, onCommit }: { control: any; disabled: 
       {error ? <Text accessibilityRole="alert" style={styles.controlError}>{error}</Text> : null}
     </View>
   );
+}
+
+function StateValue({ label, value, capability }: { label: string; value: string | number | boolean; capability: any }) {
+  const display = resolveDisplayComponent(capability, value);
+  const range = capability?.range;
+  const fraction = typeof value === 'number' && range && Number.isFinite(range.min) && Number.isFinite(range.max) && range.max > range.min
+    ? Math.max(0, Math.min(1, (value - range.min) / (range.max - range.min))) : 0;
+  const text = `${String(value)}${capability?.unit ? ` ${capability.unit}` : ''}`;
+  if (display === 'progress' || display === 'gauge') {
+    return <View style={styles.controlBlock} accessibilityLabel={`${label}: ${text}`}>
+      <View style={styles.controlRow}><Text style={styles.metaLabel}>{label}</Text><Text style={styles.controlValue}>{text}</Text></View>
+      {display === 'progress' ? <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${fraction * 100}%` }]} /></View> : <Svg width={64} height={64} viewBox="0 0 64 64" accessibilityElementsHidden><Circle cx={32} cy={32} r={25} fill="none" stroke={colors.surfaceRaised} strokeWidth={6} /><Circle cx={32} cy={32} r={25} fill="none" stroke={colors.primaryLight} strokeWidth={6} strokeDasharray={`${fraction * 157.08} 157.08`} rotation={-90} origin="32, 32" /></Svg>}
+    </View>;
+  }
+  return <View style={styles.controlRow}><Text style={styles.metaLabel}>{label}</Text><Text style={[styles.controlValue, display === 'badge' && styles.stateBadge]}>{text}</Text></View>;
 }
 
 export function DeviceSheet({ device, onClose }: { device: any | null; onClose: () => void }) {
@@ -190,7 +240,11 @@ export function DeviceSheet({ device, onClose }: { device: any | null; onClose: 
   const disabled = !canControl({ ...device, power: device.power === 'not-supported' ? 'unknown' : device.power }, command, offline);
   const commit = (control: any, value: any) => void sendDeviceCommand(device, buildDeviceCommand(control, value));
   const state = device.raw?.state && typeof device.raw.state === 'object' ? device.raw.state : {};
-  const readOnly = Object.entries(state).filter(([key, value]) => !controls.some((control: any) => [control.id, control.raw?.property].includes(key)) && ['string', 'number', 'boolean'].includes(typeof value));
+  const capabilities = [...(Array.isArray(device.raw?.capabilities) ? device.raw.capabilities : []), ...(Array.isArray(state.capabilities) ? state.capabilities : [])];
+  const readOnly = Object.entries(state).filter((entry): entry is [string, string | number | boolean] => {
+    const [key, value] = entry;
+    return !controls.some((control: any) => [control.id, control.raw?.property].includes(key)) && (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean');
+  });
   return (
     <Sheet visible={Boolean(device)} title={device.name} subtitle={`${device.roomName || 'No room'} · ${statusText(device, command, offline)}`} onClose={onClose}>
       <CommandError device={device} command={command} onRetry={() => void sendDeviceCommand(device, command?.payload)} />
@@ -203,10 +257,12 @@ export function DeviceSheet({ device, onClose }: { device: any | null; onClose: 
       {readOnly.length ? (
         <Card tone="deep" style={styles.controls}>
           <Text style={styles.sectionTitle}>Current state</Text>
-          {readOnly.map(([key, value]) => <View key={key} style={styles.controlRow}><Text style={styles.metaLabel}>{key.replace(/[_-]+/g, ' ')}</Text><Text style={styles.controlValue}>{String(value)}</Text></View>)}
+          {readOnly.map(([key, value]) => <StateValue key={key} label={key.replace(/[_-]+/g, ' ')} value={value} capability={capabilities.find((item: any) => [item.id, item.property, item.name].includes(key))} />)}
         </Card>
       ) : null}
       <Text style={styles.hint}>{formatFreshness(device.stateUpdatedAt || device.lastSeenAt)}{device.protocol ? ` · ${device.protocol}` : ''}</Text>
+      <Button title="Device history" variant="secondary" icon="time-outline" onPress={() => { onClose(); router.push({ pathname: '/device/[id]', params: { id: device.key, section: 'history' } }); }} />
+      <Button title="Advanced configuration" variant="secondary" icon="settings-outline" onPress={() => { onClose(); router.push({ pathname: '/device/[id]', params: { id: device.key, section: 'advanced' } }); }} />
       {offline ? <Button title="Controls are unavailable offline" variant="secondary" disabled onPress={() => {}} /> : null}
     </Sheet>
   );
@@ -238,6 +294,9 @@ const styles = StyleSheet.create({
   controlError: { color: colors.danger, fontSize: 12 },
   controlLabel: { color: colors.text, fontSize: 15, fontWeight: '700' },
   controlValue: { color: colors.muted, fontSize: 14 },
+  stateBadge: { backgroundColor: colors.surfaceRaised, borderRadius: radii.pill, overflow: 'hidden', paddingHorizontal: spacing.sm, paddingVertical: 4 },
+  progressTrack: { height: 8, borderRadius: 4, backgroundColor: colors.surfaceRaised, overflow: 'hidden' },
+  progressFill: { height: 8, backgroundColor: colors.primaryLight },
   metaLabel: { color: colors.muted, fontSize: 14, textTransform: 'capitalize' },
   sliderRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   slider: { flex: 1, height: 44 },

@@ -39,6 +39,7 @@ export function getMobileDashboardItems(dashboard, columnMode = MOBILE_MODE) {
       settings: item.settings || {},
       order: position.has(item.instance_id) ? position.get(item.instance_id) : layout.length + index,
       height: layout.find((entry) => entry.i === item.instance_id)?.h || 4,
+      ...(layout.find((entry) => entry.i === item.instance_id)?.mobile_height_explicit === true ? { explicitHeight: true } : {}),
       width: Math.max(1, Math.min(getColumnCount(columnMode), layout.find((entry) => entry.i === item.instance_id)?.w || 1)),
     }))
     .sort((left, right) => left.order - right.order);
@@ -116,7 +117,7 @@ export function moveMobileWidget(dashboard, instanceId, delta, columnMode = MOBI
   return reorderMobileDashboard(dashboard, ids, columnMode);
 }
 
-export function resizeMobileWidget(dashboard, instanceId, dimension, delta, columnMode = MOBILE_MODE) {
+export function resizeMobileWidget(dashboard, instanceId, dimension, delta, columnMode = MOBILE_MODE, displayHeight) {
   const mode = DASHBOARD_COLUMN_MODES.includes(String(columnMode)) ? String(columnMode) : MOBILE_MODE;
   const doc = parseDoc(dashboard);
   const items = getMobileDashboardItems(dashboard, mode);
@@ -126,7 +127,8 @@ export function resizeMobileWidget(dashboard, instanceId, dimension, delta, colu
     if (entry.i !== instanceId) return entry;
     const min = dimension === 'w' ? Math.max(1, Number(entry.minW) || 1) : Math.max(2, Number(entry.minH) || 2);
     const max = dimension === 'w' ? getColumnCount(mode) : 20;
-    return { ...entry, [dimension]: Math.max(Math.min(min, max), Math.min(max, entry[dimension] + delta)) };
+    const base = dimension === 'h' && !entry.mobile_height_explicit && Number.isFinite(displayHeight) ? displayHeight : entry[dimension];
+    return { ...entry, [dimension]: Math.max(Math.min(min, max), Math.min(max, base + delta)), ...(dimension === 'h' ? { mobile_height_explicit: true } : {}) };
   });
   return serializeDashboardDoc({ ...doc, layoutsByCols: { ...doc.layoutsByCols, [mode]: retainOtherPlacements(packLayout(items.map((item) => item.instanceId), updated, items, mode), doc.layoutsByCols[mode]) } });
 }
