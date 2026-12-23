@@ -111,6 +111,10 @@
   transition: border-color 0.32s ease, background-color 0.32s ease;
 }
 
+.dcr-layout-list > .dcr-control + .dcr-control {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
 .dcr-control-wide {
   flex-direction: column;
   align-items: stretch;

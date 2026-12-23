@@ -660,7 +660,7 @@ export default function DeviceWidget({
     if (!device) return;
     const payload = buildPayloadForInput(input, value);
     if (!payload) return;
-    handleCommand(device, payload);
+    return handleCommand(device, payload);
   }, [device, handleCommand]);
 
   const handleValueChange = useCallback((key, value) => {
@@ -768,6 +768,7 @@ export default function DeviceWidget({
               inputs={interactiveInputs}
               values={controlValues}
               pending={isPending || !commandsReady}
+              commandScope={device?.id}
               onValueChange={handleValueChange}
               onCommand={handleInputCommand}
               layout={fieldsLayout}

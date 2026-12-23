@@ -163,6 +163,8 @@ Built-in widgets provide settings and weather provides a detailed forecast.
 Single-device widgets use the same selected controls and state fields as the web
 dashboard. Their settings let you choose writable controls and state fields; an
 unset controls list shows all available controls, while an empty list shows none.
+Numeric control arrows update immediately and send the final value after a
+short pause; queued adjustments for the same device are sent in order.
 Settings are saved to the server dashboard and conflicts must be resolved by
 reopening the refreshed settings.
 Widget cards fit their content locally in either direction without nested

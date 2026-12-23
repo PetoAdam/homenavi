@@ -41,12 +41,19 @@ const buildMeta = {
 };
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   define: {
     __HOMENAVI_BUILD__: JSON.stringify(buildMeta),
   },
   plugins: [
     react(),
+    mode === 'demo' && {
+      name: 'demo-local-fonts',
+      enforce: 'pre',
+      transform(code, id) {
+        if (id.endsWith('/src/App.css')) return code.replace(/^@import url\('https:\/\/fonts\.googleapis\.com[^']+'\);\s*/m, '');
+      },
+    },
     license({
       thirdParty: {
         output: {
@@ -59,7 +66,7 @@ export default defineConfig({
         },
       },
     }),
-    VitePWA({
+    mode !== 'demo' && VitePWA({
       registerType: 'autoUpdate',
       workbox: {
         // IMPORTANT: exclude platform endpoints from SPA navigation fallback.
@@ -124,4 +131,4 @@ export default defineConfig({
       }
     }
   }
-})
+}))

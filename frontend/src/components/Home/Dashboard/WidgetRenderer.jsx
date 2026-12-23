@@ -2,6 +2,7 @@ import React from 'react';
 import { getWidgetComponent, getWidgetTypeMeta } from './widgetRegistry';
 import UnknownWidget from './widgets/UnknownWidget';
 import IntegrationIFrameWidget from './widgets/IntegrationIFrameWidget';
+import { DemoSpotifyWidget } from '../../../demo/DemoSpotify';
 
 /**
  * WidgetRenderer - Maps widget types to their respective components
@@ -22,6 +23,10 @@ export default function WidgetRenderer({
   onRemove,
 }) {
   const meta = getWidgetTypeMeta(widgetType, catalog);
+
+  if (globalThis.__HOMENAVI_DEMO__ && widgetType === 'demo.spotify.player') {
+    return <DemoSpotifyWidget instanceId={instanceId} editMode={editMode} onSettings={onSettings} onRemove={onRemove} />;
+  }
 
   if (meta?.source === 'integration') {
     return (

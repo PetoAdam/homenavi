@@ -13,6 +13,7 @@ function resolveGatewayUrl() {
 }
 
 export function getSharedMqttConnection({ path, clientIdPrefix } = {}) {
+  if (globalThis.__HOMENAVI_DEMO__) return globalThis.__HOMENAVI_DEMO__.mqtt;
   const p = String(path || '').trim();
   if (!p) throw new Error('getSharedMqttConnection requires { path }');
   const baseUrl = resolveGatewayUrl();

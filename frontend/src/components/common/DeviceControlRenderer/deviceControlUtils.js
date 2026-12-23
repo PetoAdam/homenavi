@@ -3,6 +3,33 @@ export function sanitizeInputKey(input) {
   return input.id || input.capability_id || input.capabilityId || input.property || '';
 }
 
+export function isExcludedNumber(value, range) {
+  return Array.isArray(range?.except) && range.except.some(excluded => Number(excluded) === value);
+}
+
+export function decimalPlaces(value) {
+  const [mantissa, exponent = '0'] = String(value).toLowerCase().split('e');
+  return Math.max(0, (mantissa.split('.')[1]?.length || 0) - Number(exponent));
+}
+
+export function steppedValue(current, direction, min, max, step, range) {
+  const base = min ?? 0;
+  const position = (current - base) / step;
+  let index = direction > 0 ? Math.floor(position + 1e-9) + 1 : Math.ceil(position - 1e-9) - 1;
+  if (min !== undefined) index = Math.max(0, index);
+  if (max !== undefined) index = Math.min(Math.floor((max - base) / step + 1e-9), index);
+  const precision = Math.min(100, Math.max(decimalPlaces(base), decimalPlaces(step)));
+  const exclusions = Array.isArray(range?.except) ? range.except.length : 0;
+  for (let attempt = 0; attempt <= exclusions; attempt++) {
+    if (min !== undefined && index < 0) return current;
+    if (max !== undefined && index > Math.floor((max - base) / step + 1e-9)) return current;
+    const next = Number((base + index * step).toFixed(precision));
+    if (!isExcludedNumber(next, range)) return next;
+    index += direction;
+  }
+  return current;
+}
+
 export function normalizeInputType(type) {
   const normalized = String(type || '').toLowerCase();
   return normalized === 'range' ? 'slider' : normalized;

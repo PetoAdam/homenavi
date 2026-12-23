@@ -231,6 +231,7 @@ class SharedWebSocket {
 }
 
 export function getSharedWebSocket(url) {
+  if (globalThis.__HOMENAVI_DEMO__) return globalThis.__HOMENAVI_DEMO__.webSocket(url);
   const key = String(url || '').trim();
   if (!key) {
     throw new Error('getSharedWebSocket requires a url');

@@ -10,7 +10,7 @@ export default function Greeting({ children, showProfileTextButton }) {
     <div
       className={`dashboard-greeting${showProfileTextButton ? ' dashboard-greeting--with-profile-btn' : ''}`}
     >
-      <span className="dashboard-greeting__text">{children ? children : `Welcome back${name ? `, ${name}` : ''}!👋`}</span>
+      <span className="dashboard-greeting__text">{children ? children : `Welcome back${name ? `, ${name}` : ''}!${globalThis.__HOMENAVI_DEMO__ ? '' : '👋'}`}</span>
     </div>
   );
 }

@@ -3,6 +3,7 @@ function hasSessionStorage() {
 }
 
 export function readStaleResourceCache(key, maxAgeMs) {
+  if (globalThis.__HOMENAVI_DEMO__) return null;
   if (!key || !hasSessionStorage()) return null;
   try {
     const raw = window.sessionStorage.getItem(key);
@@ -21,6 +22,7 @@ export function readStaleResourceCache(key, maxAgeMs) {
 }
 
 export function writeStaleResourceCache(key, data) {
+  if (globalThis.__HOMENAVI_DEMO__) return;
   if (!key || !hasSessionStorage()) return;
   try {
     window.sessionStorage.setItem(key, JSON.stringify({ ts: Date.now(), data }));
@@ -30,6 +32,7 @@ export function writeStaleResourceCache(key, data) {
 }
 
 export function clearStaleResourceCache(key) {
+  if (globalThis.__HOMENAVI_DEMO__) return;
   if (!key || !hasSessionStorage()) return;
   try {
     window.sessionStorage.removeItem(key);

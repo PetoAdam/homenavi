@@ -35,6 +35,8 @@ export default function MarketplaceSection({
   onShowInstalledChange,
   onSelectIntegration,
   onInstallIntegration,
+  installDisabledReason = '',
+  hideFeatured = false,
   installing,
   installStatus,
   installedIds,
@@ -59,6 +61,7 @@ export default function MarketplaceSection({
         Marketplace
       </div>
       {marketplaceError ? <div className="integrations-admin-error">{marketplaceError}</div> : null}
+      {installDisabledReason ? <div className="integrations-admin-demo-notice">{installDisabledReason}</div> : null}
 
       <div className="integrations-marketplace-nav">
         {["discover", "trending", "downloads"].map((item) => (
@@ -84,7 +87,7 @@ export default function MarketplaceSection({
           className="integrations-admin-searchbar"
         />
         <div className="integrations-marketplace-filters">
-          {["all", "featured", "verified", "community"].map((item) => (
+          {(hideFeatured ? ['all', 'verified', 'community'] : ['all', 'featured', 'verified', 'community']).map((item) => (
             <button
               key={item}
               type="button"
@@ -202,14 +205,15 @@ export default function MarketplaceSection({
                       )}
                       actions={(
                         <Button
-                          variant={isInstalled ? 'secondary' : 'primary'}
-                          className="integration-card-action-btn"
+                          variant={isInstalled || installDisabledReason ? 'secondary' : 'primary'}
+                          className={`integration-card-action-btn${installDisabledReason && !isInstalled ? ' integrations-admin-demo-disabled' : ''}`}
                           onClick={() => onInstallIntegration(entry)}
-                          disabled={isInstalled || installing[entry.id]}
+                          disabled={Boolean(installDisabledReason) || isInstalled || installing[entry.id]}
+                          title={!isInstalled ? installDisabledReason || undefined : undefined}
                         >
                           <span className="btn-icon"><FontAwesomeIcon icon={faDownload} /></span>
                           <span className="btn-label">
-                            {isInstalled ? 'Installed' : (installing[entry.id] ? 'Installing…' : 'Install')}
+                            {isInstalled ? 'Installed' : (installDisabledReason ? 'Unavailable in demo' : (installing[entry.id] ? 'Installing…' : 'Install'))}
                           </span>
                         </Button>
                       )}
@@ -270,14 +274,15 @@ export default function MarketplaceSection({
                     )}
                     actions={(
                       <Button
-                        variant={isInstalled ? 'secondary' : 'primary'}
-                        className="integration-card-action-btn"
+                        variant={isInstalled || installDisabledReason ? 'secondary' : 'primary'}
+                        className={`integration-card-action-btn${installDisabledReason && !isInstalled ? ' integrations-admin-demo-disabled' : ''}`}
                         onClick={() => onInstallIntegration(entry)}
-                        disabled={isInstalled || installing[entry.id]}
+                        disabled={Boolean(installDisabledReason) || isInstalled || installing[entry.id]}
+                        title={!isInstalled ? installDisabledReason || undefined : undefined}
                       >
                         <span className="btn-icon"><FontAwesomeIcon icon={faDownload} /></span>
                         <span className="btn-label">
-                          {isInstalled ? 'Installed' : (installing[entry.id] ? 'Installing…' : 'Install')}
+                          {isInstalled ? 'Installed' : (installDisabledReason ? 'Unavailable in demo' : (installing[entry.id] ? 'Installing…' : 'Install'))}
                         </span>
                       </Button>
                     )}

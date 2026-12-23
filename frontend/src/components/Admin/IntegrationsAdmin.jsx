@@ -1,11 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faMusic,
   faPlug,
   faPuzzlePiece,
+  faCode,
+  faSliders,
   faStore,
+  faTemperatureHalf,
+  faTv,
 } from '@fortawesome/free-solid-svg-icons';
 import { faSpotify } from '@fortawesome/free-brands-svg-icons';
 import PageHeader from '../common/PageHeader/PageHeader';
@@ -51,6 +56,7 @@ import '../Auth/AuthModal/AuthModal.css';
 import './IntegrationsAdmin.css';
 
 export default function IntegrationsAdmin() {
+  const navigate = useNavigate();
   const { user, accessToken } = useAuth();
   const queryClient = useQueryClient();
   const [error, setError] = useState('');
@@ -116,6 +122,7 @@ export default function IntegrationsAdmin() {
   }, []);
 
   const isAdmin = user?.role === 'admin';
+  const demoNotice = globalThis.__HOMENAVI_DEMO__ ? 'Integration installation and management are unavailable in the browser demo.' : '';
 
   useEffect(() => {
     const handle = setTimeout(() => {
@@ -277,6 +284,10 @@ export default function IntegrationsAdmin() {
     spotify: faSpotify,
     music: faMusic,
     plug: faPlug,
+    code: faCode,
+    sliders: faSliders,
+    thermometer: faTemperatureHalf,
+    tv: faTv,
   }), []);
 
   const normalizeIconKey = (iconName) => {
@@ -437,6 +448,10 @@ export default function IntegrationsAdmin() {
   };
 
   const handleInstall = async (entryOrId) => {
+    if (demoNotice) {
+      setError(demoNotice);
+      return;
+    }
     const id = typeof entryOrId === 'string' ? entryOrId : entryOrId?.id;
     if (!id) return;
     const upstream = typeof entryOrId === 'string' ? '' : resolveInstallUpstream(entryOrId);
@@ -823,6 +838,7 @@ export default function IntegrationsAdmin() {
       integration={selectedMarketplaceIntegration}
       onClose={() => setSelectedMarketplaceIntegrationState(null)}
       onInstallIntegration={handleInstall}
+      installDisabledReason={demoNotice}
       installing={installing}
       installStatus={installStatus}
       installedIds={installedIds}
@@ -841,7 +857,7 @@ export default function IntegrationsAdmin() {
     <div className="integrations-admin-page">
       <PageHeader
         title="Integrations Admin"
-        subtitle="Manage integrations and prepare for the marketplace."
+        subtitle={demoNotice ? 'Explore simulated integrations and the marketplace.' : 'Manage integrations and prepare for the marketplace.'}
       />
 
       <div className="integrations-admin-topnav">
@@ -881,6 +897,8 @@ export default function IntegrationsAdmin() {
           onRestartAll={handleRestartAll}
           restartingAll={restartingAll}
           onOpenIntegration={(integration) => openIntegrationModal(integration, 'about')}
+          demoNotice={demoNotice}
+          onOpenDemoIntegration={(integration) => navigate(integration.route)}
           onOpenManage={(integration) => openIntegrationModal(integration, 'manage')}
           onRestartIntegration={handleRestartIntegration}
           onUninstallIntegration={handleUninstall}
@@ -912,6 +930,8 @@ export default function IntegrationsAdmin() {
           onShowInstalledChange={setMarketplaceShowInstalled}
           onSelectIntegration={setSelectedMarketplaceIntegrationState}
           onInstallIntegration={handleInstall}
+          installDisabledReason={demoNotice}
+          hideFeatured={Boolean(demoNotice)}
           installing={installing}
           installStatus={installStatus}
           installedIds={installedIds}

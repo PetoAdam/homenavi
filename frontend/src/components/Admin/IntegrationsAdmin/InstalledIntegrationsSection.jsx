@@ -38,6 +38,8 @@ export default function InstalledIntegrationsSection({
   onRestartAll,
   restartingAll,
   onOpenIntegration,
+  demoNotice = '',
+  onOpenDemoIntegration,
   onOpenManage,
   onRestartIntegration,
   onUninstallIntegration,
@@ -58,9 +60,9 @@ export default function InstalledIntegrationsSection({
             <FontAwesomeIcon icon={faPuzzlePiece} />
             <span>Installed integrations</span>
           </div>
-          <div className="integrations-admin-section-sub">Manage secrets, status, and lifecycle.</div>
+          <div className="integrations-admin-section-sub">{demoNotice ? 'Simulated integrations in this demo.' : 'Manage secrets, status, and lifecycle.'}</div>
         </div>
-        <Toolbar
+        {!demoNotice && <Toolbar
           className="integrations-admin-toolbar hn-toolbar--inline"
           right={(
             <div className="integrations-admin-toolbar-actions">
@@ -88,8 +90,9 @@ export default function InstalledIntegrationsSection({
               </div>
             </div>
           )}
-        />
+        />}
       </div>
+      {demoNotice ? <div className="integrations-admin-demo-notice">{demoNotice} Spotify playback is simulated.</div> : null}
       <div className="integrations-admin-divider" />
       <form
         className="integrations-admin-toolbar-form"
@@ -136,7 +139,7 @@ export default function InstalledIntegrationsSection({
             return (
               <IntegrationCard
                 key={integration.id}
-                onClick={() => onOpenIntegration(integration)}
+                onClick={() => demoNotice ? onOpenDemoIntegration(integration) : onOpenIntegration(integration)}
                 header={(
                   <IntegrationCardHeader
                     eyebrow="Installed"
@@ -168,7 +171,9 @@ export default function InstalledIntegrationsSection({
                     </div>
                   </>
                 )}
-                actions={(
+                actions={demoNotice ? (
+                  <Button variant="secondary" className="integration-card-action-btn" onClick={() => onOpenDemoIntegration(integration)}>Open Spotify</Button>
+                ) : (
                   <div className="integrations-admin-card-actions-layout">
                     <div className="integrations-admin-card-actions-main">
                       <Button

@@ -1,6 +1,6 @@
 import { beforeEach, expect, jest, test } from '@jest/globals';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { AccessibilityInfo, StyleSheet, Text } from 'react-native';
+import { AccessibilityInfo, Platform, StyleSheet, Text } from 'react-native';
 import { GestureHandlerRootView, State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { SafeAreaInsetsContext, SafeAreaProvider } from 'react-native-safe-area-context';
@@ -12,8 +12,9 @@ import { NavigationVisibilityProvider, useNavigationVisibility } from '@/compone
 import { Screen } from '@/components/ui/Screen';
 import { Sheet } from '@/components/ui/Sheet';
 
-const mockScreenHome = { refresh: jest.fn(), refreshing: false, offline: false, freshness: '', realtimeDisconnected: false };
-jest.mock('expo-router', () => ({ router: { navigate: jest.fn() } }));
+const mockScreenHome = { refresh: jest.fn<() => Promise<void>>(), refreshing: false, offline: false, freshness: '', realtimeDisconnected: false };
+let mockFocused = true;
+jest.mock('expo-router', () => ({ router: { navigate: jest.fn() }, useIsFocused: () => mockFocused }));
 jest.mock('@/state/HomeDataProvider', () => ({
   useHomeData: () => mockScreenHome,
 }));
@@ -26,7 +27,11 @@ const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top:
 beforeEach(() => {
   jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
   mockScreenHome.offline = false;
+  mockScreenHome.refreshing = false;
   mockScreenHome.realtimeDisconnected = false;
+  mockFocused = true;
+  mockScreenHome.refresh.mockReset();
+  mockScreenHome.refresh.mockResolvedValue();
 });
 
 test('a short sheet drag snaps back, while a longer drag dismisses', async () => {
@@ -159,6 +164,72 @@ test('scrolling down hides navigation and scrolling up reveals it', async () => 
   expect(screen.getByText('Navigation hidden')).toBeTruthy();
   await fireEvent.scroll(screen.getByTestId('screen-scroll'), { nativeEvent: { contentOffset: { x: 0, y: 80 } } });
   expect(screen.getByText('Navigation visible')).toBeTruthy();
+});
+
+test('switching tabs clears the pull indicator without canceling refresh or interfering with a later pull', async () => {
+  let finishFirst!: () => void;
+  let finishSecond!: () => void;
+  mockScreenHome.refresh
+    .mockReturnValueOnce(new Promise<void>((resolve) => { finishFirst = resolve; }))
+    .mockReturnValueOnce(new Promise<void>((resolve) => { finishSecond = resolve; }));
+  const content = () => <SafeAreaProvider initialMetrics={metrics}><Screen><Text>Content</Text></Screen></SafeAreaProvider>;
+  const view = await render(content());
+  const refreshControl = () => screen.getByTestId('screen-scroll').props.refreshControl.props;
+  await act(async () => { refreshControl().onRefresh(); });
+  expect(refreshControl().refreshing).toBe(true);
+  mockFocused = false;
+  await view.rerender(content());
+  expect(refreshControl().refreshing).toBe(false);
+  mockFocused = true;
+  await view.rerender(content());
+  expect(refreshControl().refreshing).toBe(false);
+  await act(async () => { refreshControl().onRefresh(); });
+  expect(refreshControl().refreshing).toBe(true);
+  await act(async () => { finishFirst(); });
+  expect(refreshControl().refreshing).toBe(true);
+  await act(async () => { finishSecond(); });
+  expect(refreshControl().refreshing).toBe(false);
+});
+
+test('a refresh started elsewhere does not show a pull indicator on this screen', async () => {
+  mockScreenHome.refreshing = true;
+  await render(<SafeAreaProvider initialMetrics={metrics}><Screen><Text>Content</Text></Screen></SafeAreaProvider>);
+  expect(screen.getByTestId('screen-scroll').props.refreshControl.props.refreshing).toBe(false);
+});
+
+test('tab focus recreates the iOS native refresh control even before refresh starts', async () => {
+  const platform = jest.replaceProperty(Platform, 'OS', 'ios');
+  try {
+    const content = () => <SafeAreaProvider initialMetrics={metrics}><Screen><Text>Content</Text></Screen></SafeAreaProvider>;
+    const view = await render(content());
+    const refreshControl = () => screen.getByTestId('screen-scroll').props.refreshControl;
+    expect(refreshControl().key).toBe('focused');
+    mockFocused = false;
+    await view.rerender(content());
+    expect(refreshControl().key).toBe('blurred');
+    expect(refreshControl().props.refreshing).toBe(false);
+    mockFocused = true;
+    await view.rerender(content());
+    expect(refreshControl().key).toBe('focused');
+    expect(refreshControl().props.refreshing).toBe(false);
+    expect(mockScreenHome.refresh).not.toHaveBeenCalled();
+  } finally {
+    platform.restore();
+  }
+});
+
+test('a failed pull reports the error and stops the indicator', async () => {
+  const warning = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  const error = new Error('Refresh failed');
+  mockScreenHome.refresh.mockRejectedValueOnce(error);
+  try {
+    await render(<SafeAreaProvider initialMetrics={metrics}><Screen><Text>Content</Text></Screen></SafeAreaProvider>);
+    await act(async () => { screen.getByTestId('screen-scroll').props.refreshControl.props.onRefresh(); });
+    expect(screen.getByTestId('screen-scroll').props.refreshControl.props.refreshing).toBe(false);
+    expect(warning).toHaveBeenCalledWith('Refresh failed.', error);
+  } finally {
+    warning.mockRestore();
+  }
 });
 
 test.each([

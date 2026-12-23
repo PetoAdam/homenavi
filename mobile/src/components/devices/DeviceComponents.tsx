@@ -1,4 +1,5 @@
 import Slider from '@react-native-community/slider';
+import * as React from 'react';
 import { useState } from 'react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -8,7 +9,7 @@ import { Button, Card, Chip, HnSwitch, Icon, IconBubble, IconName } from '@/comp
 import { Sheet } from '@/components/ui/Sheet';
 import { useToast } from '@/components/ui/Toast';
 import { CommandState, useHomeData } from '@/state/HomeDataProvider';
-import { buildDeviceCommand, buildPowerCommand, deviceControls, formatFreshness, resolveDisplayComponent } from '@/shared/core';
+import { buildDeviceCommand, buildPowerCommand, deviceControls, formatFreshness, resolveDisplayComponent, steppedValue, useDebouncedStep } from '@/shared/core';
 import { colors, radii, spacing } from '@/theme/tokens';
 
 export function deviceIcon(device: any): IconName {
@@ -103,7 +104,8 @@ export function DeviceCard({ device, onOpen }: { device: any; onOpen: () => void
   );
 }
 
-export function ControlRow({ device, control, disabled, onCommit }: { device: any; control: any; disabled: boolean; onCommit: (control: any, value: any) => void }) {
+export function ControlRow({ device, control, disabled, onCommit }: { device: any; control: any; disabled: boolean; onCommit: (control: any, value: any) => void | Promise<unknown> }) {
+  const steps = useDebouncedStep((value: number) => onCommit(control, value), disabled, React, device.key || device.id);
   const [draft, setDraft] = useState<number | null>(null);
   const [colorDraft, setColorDraft] = useState<string | null>(null);
   const [colorError, setColorError] = useState('');
@@ -117,29 +119,19 @@ export function ControlRow({ device, control, disabled, onCommit }: { device: an
   }
   if ((control.kind === 'slider' || control.kind === 'stepper' || (control.kind === 'number' && !control.presentationOverride)) && Number.isFinite(control.min) && Number.isFinite(control.max)) {
     const step = control.step || 1;
-    const current = draft ?? control.value;
+    const current = draft ?? steps.draft ?? control.value;
     const numeric = Math.max(control.min, Math.min(control.max, Number.isFinite(Number(current)) && current !== '' ? Number(current) : control.min));
-    const excluded = Array.isArray(control.raw?.range?.except) ? control.raw.range.except : [];
-    const nextValue = (direction: number) => {
-      let candidate = numeric;
-      for (let index = 0; index <= excluded.length; index += 1) {
-        const next = candidate + direction * step;
-        if (next < control.min || next > control.max || next === candidate) return numeric;
-        candidate = next;
-        if (!excluded.some((value: unknown) => typeof value === 'number' && Math.abs(value - candidate) <= Number.EPSILON * Math.max(1, Math.abs(value), Math.abs(candidate)) * 4)) return candidate;
-      }
-      return numeric;
-    };
+    const nextValue = (direction: number) => steppedValue(numeric, direction, control.min, control.max, step, control.raw?.range);
     const lower = nextValue(-1), higher = nextValue(1);
     return (
       <View style={styles.controlBlock}>
         <View style={styles.controlRow}>
           <Text style={styles.controlLabel}>{control.label}</Text>
-          <Text style={styles.controlValue}>{control.mixed && draft === null ? 'Mixed' : `${numeric}${control.unit ? ` ${control.unit}` : ''}`}</Text>
+          <Text style={styles.controlValue}>{control.mixed && draft === null && steps.draft === null ? 'Mixed' : `${numeric}${control.unit ? ` ${control.unit}` : ''}`}</Text>
         </View>
         {control.mixed && control.annotation ? <Text style={styles.hint}>{control.annotation}</Text> : null}
         <View style={styles.sliderRow}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Decrease ${control.label}`} disabled={disabled || lower === numeric} onPress={() => onCommit(control, lower)} style={styles.stepButton}><Icon name="remove" /></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Decrease ${control.label}`} disabled={disabled || lower === numeric} onPress={() => steps.schedule(lower)} style={styles.stepButton}><Icon name="remove" /></Pressable>
           {control.kind !== 'stepper' ? <Slider
             accessibilityLabel={control.label}
             style={styles.slider}
@@ -151,10 +143,10 @@ export function ControlRow({ device, control, disabled, onCommit }: { device: an
             minimumTrackTintColor={colors.primary}
             maximumTrackTintColor="rgba(255,255,255,0.22)"
             thumbTintColor="#ffffff"
-            onValueChange={setDraft}
-            onSlidingComplete={(value) => { setDraft(null); onCommit(control, value); }}
+            onValueChange={(value) => { steps.cancel(); setDraft(value); }}
+            onSlidingComplete={(value) => { setDraft(null); void onCommit(control, value); }}
           /> : <Text style={styles.controlValue}>{numeric}{control.unit ? ` ${control.unit}` : ''}</Text>}
-          <Pressable accessibilityRole="button" accessibilityLabel={`Increase ${control.label}`} disabled={disabled || higher === numeric} onPress={() => onCommit(control, higher)} style={styles.stepButton}><Icon name="add" /></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Increase ${control.label}`} disabled={disabled || higher === numeric} onPress={() => steps.schedule(higher)} style={styles.stepButton}><Icon name="add" /></Pressable>
         </View>
       </View>
     );
@@ -238,7 +230,7 @@ export function DeviceSheet({ device, onClose }: { device: any | null; onClose: 
   const command = commands[device.key];
   const controls = deviceControls(device.raw);
   const disabled = !canControl({ ...device, power: device.power === 'not-supported' ? 'unknown' : device.power }, command, offline);
-  const commit = (control: any, value: any) => void sendDeviceCommand(device, buildDeviceCommand(control, value));
+  const commit = (control: any, value: any) => sendDeviceCommand(device, buildDeviceCommand(control, value));
   const state = device.raw?.state && typeof device.raw.state === 'object' ? device.raw.state : {};
   const capabilities = [...(Array.isArray(device.raw?.capabilities) ? device.raw.capabilities : []), ...(Array.isArray(state.capabilities) ? state.capabilities : [])];
   const readOnly = Object.entries(state).filter((entry): entry is [string, string | number | boolean] => {
@@ -250,7 +242,7 @@ export function DeviceSheet({ device, onClose }: { device: any | null; onClose: 
       <CommandError device={device} command={command} onRetry={() => void sendDeviceCommand(device, command?.payload)} />
       {controls.length ? (
         <Card tone="deep" style={styles.controls}>
-          {controls.map((control: any) => <ControlRow key={control.id} device={device} control={control} disabled={disabled || (control.kind !== 'toggle' && device.power === 'off' && /bright|color|temp/.test(control.id))} onCommit={commit} />)}
+          {controls.map((control: any) => <ControlRow key={`${device.key}:${control.id}`} device={device} control={control} disabled={disabled || (control.kind !== 'toggle' && device.power === 'off' && /bright|color|temp/.test(control.id))} onCommit={commit} />)}
           {device.power === 'off' && controls.some((control: any) => /bright|color|temp/.test(control.id)) ? <Text style={styles.hint}>Turn on this device to adjust it.</Text> : null}
         </Card>
       ) : <Text style={styles.hint}>This device has no controls you can change.</Text>}

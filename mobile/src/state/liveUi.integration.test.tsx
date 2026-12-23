@@ -22,6 +22,7 @@ import { SessionProvider, useSession } from '@/state/SessionProvider';
 jest.mock('expo-router', () => ({
   router: { setParams: jest.fn(), navigate: jest.fn() },
   useLocalSearchParams: () => ({}),
+  useIsFocused: () => true,
 }));
 jest.mock('@/lib/offlineAccess', () => ({
   readOfflineMarker: async () => null,

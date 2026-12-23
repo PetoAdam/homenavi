@@ -6,8 +6,12 @@ import './index.css'
 import App from './App.jsx'
 import { createQueryClient } from './state/queryClient'
 
-function startApp() {
-  if (import.meta.env.VITE_OTEL_BROWSER_ENABLED === 'true') {
+async function startApp() {
+  if (import.meta.env.MODE === 'demo') {
+    const { installDemo } = await import('./demo/browserDemo');
+    installDemo();
+  }
+  if (import.meta.env.MODE !== 'demo' && import.meta.env.VITE_OTEL_BROWSER_ENABLED === 'true') {
     fetch('/api/telemetry/config', { cache: 'no-store' })
       .then((response) => response.ok ? response.json() : null)
       .then((config) => config?.enabled === true ? import('./services/tracing') : null)
@@ -28,4 +32,4 @@ function startApp() {
   )
 }
 
-startApp()
+void startApp()

@@ -4,6 +4,7 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import Groups from './Groups';
+import { STEP_DEBOUNCE_MS } from '../../core/useDebouncedStep';
 
 const fixtures = vi.hoisted(() => ({
   navigate: vi.fn(),
@@ -42,6 +43,7 @@ describe('Groups', () => {
     fixtures.groupId = '';
     fixtures.groups = [{ id: 'group-1', slug: 'living-room', name: 'Living room', devices: [] }];
     vi.clearAllMocks();
+    vi.useRealTimers();
   });
 
   it('uses the interactive device-card styling without changing card actions', () => {
@@ -92,6 +94,7 @@ describe('Groups', () => {
   });
 
   it('sends a common step to every group member', async () => {
+    vi.useFakeTimers();
     const member = (id, step) => ({
       id, state: { target: 0 },
       inputs: [{ id: 'target', property: 'target', label: 'Target', type: 'number', range: { min: 0, max: 30, step }, ui: { control: 'stepper' } }],
@@ -105,6 +108,7 @@ describe('Groups', () => {
     const panel = container.querySelector('.groups-shared-controls-panel');
     expect(panel.querySelector('input[type="number"]').step).toBe('6');
     await act(async () => panel.querySelector('[aria-label="Increase Target"]').click());
+    await act(async () => vi.advanceTimersByTime(STEP_DEBOUNCE_MS));
     expect(fixtures.sendCommand).toHaveBeenCalledTimes(2);
     expect(fixtures.sendCommand).toHaveBeenCalledWith('demo/1', { state: { target: 6 } }, 'token');
     expect(fixtures.sendCommand).toHaveBeenCalledWith('demo/2', { state: { target: 6 } }, 'token');

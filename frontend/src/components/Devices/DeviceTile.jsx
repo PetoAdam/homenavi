@@ -1527,7 +1527,7 @@ export default function DeviceTile({
               const step = typeof range?.step === 'number' ? range.step : (input.type === 'slider' ? 1 : undefined);
               const label = resolveInputLabel(input);
               if (input.type === 'text' || resolveControlComponent(input) === 'number' || resolveControlComponent(input) !== input.type) {
-                return <DeviceControlRenderer key={key} input={input} value={value} pending={pending || controlsLocked} onChange={next => updateControlValue(input, next)} onCommit={next => handleInputCommand(input, next)} />;
+                return <DeviceControlRenderer key={key} input={input} value={value} pending={pending || controlsLocked} commandScope={device.id} onChange={next => updateControlValue(input, next)} onCommit={next => handleInputCommand(input, next)} />;
               }
               switch (input.type) {
               case 'toggle':

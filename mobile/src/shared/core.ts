@@ -48,7 +48,8 @@ export { presentationOptions } from '../../../frontend/src/core/devicePresentati
 export { describeManagementLifecycle } from '../../../frontend/src/core/deviceManagement';
 export { deviceIconOptions } from '../../../frontend/src/core/deviceIconOptions';
 export { labelForScope } from '../../../frontend/src/components/Auth/OAuthAuthorize/scopeLabels';
-export { resolveDisplayComponent } from '../../../frontend/src/components/common/DeviceControlRenderer/deviceControlUtils';
+export { useDebouncedStep, STEP_DEBOUNCE_MS } from '../../../frontend/src/core/useDebouncedStep';
+export { resolveDisplayComponent, steppedValue } from '../../../frontend/src/components/common/DeviceControlRenderer/deviceControlUtils';
 export { readFavoriteFieldsFromErsMeta } from '../../../frontend/src/components/Map/mapErsMeta';
 export { buildPayloadForInput, isSharedControlValueValid } from '../../../frontend/src/utils/groupControls';
 export { formatMetricValueAndUnitForKey as formatMetricValue } from '../../../frontend/src/utils/stateFormat';

@@ -3,9 +3,10 @@
 import React, { act, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DeviceControlRenderer } from './DeviceControlRenderer';
+import DeviceControlList, { DeviceControlRenderer } from './DeviceControlRenderer';
 import { StateMetric } from '../DeviceMetricsRenderer/DeviceMetricsRenderer';
 import DeviceTile from '../../Devices/DeviceTile';
+import { STEP_DEBOUNCE_MS } from '../../../core/useDebouncedStep';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -23,9 +24,11 @@ describe('device presentation components', () => {
   afterEach(() => {
     if (root) act(() => root.unmount());
     container?.remove();
+    vi.useRealTimers();
   });
 
-  it('steps a numeric slider input without changing its command type', () => {
+  it('steps a numeric slider input without changing its command type', async () => {
+    vi.useFakeTimers();
     const commit = vi.fn();
     const input = { id: 'target', type: 'slider', label: 'Target', property: 'target_temperature', range: { min: 5, max: 35, step: 0.5 }, capability: { value_type: 'number', unit: 'C' }, ui: { control: 'stepper' } };
     function Example() {
@@ -34,6 +37,8 @@ describe('device presentation components', () => {
     }
     render(<Example />);
     act(() => container.querySelector('[aria-label="Increase Target"]').click());
+    expect(commit).not.toHaveBeenCalled();
+    await act(async () => vi.advanceTimersByTime(STEP_DEBOUNCE_MS));
     expect(commit).toHaveBeenCalledOnce();
     expect(commit).toHaveBeenCalledWith(20.5);
     expect(input.type).toBe('slider');
@@ -83,7 +88,8 @@ describe('device presentation components', () => {
     expect(field.value).toBe('18.45');
   });
 
-  it.each(['number', 'stepper'])('preserves fine %s steps and skips excluded values', control => {
+  it.each(['number', 'stepper'])('preserves fine %s steps and skips excluded values', async control => {
+    vi.useFakeTimers();
     const commit = vi.fn();
     function Example() {
       const [value, setValue] = useState(0);
@@ -91,7 +97,93 @@ describe('device presentation components', () => {
     }
     render(<Example />);
     act(() => container.querySelector('[aria-label="Increase Target"]').click());
+    await act(async () => vi.advanceTimersByTime(STEP_DEBOUNCE_MS));
     expect(commit).toHaveBeenCalledWith(2e-11);
+  });
+
+  it.each(['number', 'stepper'])('coalesces rapid %s adjustments and keeps the preview during device updates', async control => {
+    vi.useFakeTimers();
+    const commit = vi.fn();
+    const input = { id: 'target', type: 'number', label: 'Target', range: { min: 5, max: 35, step: 0.5 }, ui: { control } };
+    function Example({ deviceValue }) {
+      return <DeviceControlRenderer input={input} value={deviceValue} onChange={() => {}} onCommit={commit} />;
+    }
+    render(<Example deviceValue={20} />);
+    const increase = container.querySelector('[aria-label="Increase Target"]');
+    act(() => increase.click());
+    act(() => vi.advanceTimersByTime(250));
+    act(() => increase.click());
+    act(() => root.render(<Example deviceValue={19} />));
+    expect(container.querySelector('input').value).toBe('21');
+    act(() => vi.advanceTimersByTime(STEP_DEBOUNCE_MS - 1));
+    expect(commit).not.toHaveBeenCalled();
+    await act(async () => vi.advanceTimersByTime(1));
+    expect(commit).toHaveBeenCalledOnce();
+    expect(commit).toHaveBeenCalledWith(21);
+  });
+
+  it('waits for a different pending command before sending a queued adjustment', async () => {
+    vi.useFakeTimers();
+    const commit = vi.fn();
+    const control = pending => <DeviceControlRenderer input={{ type: 'number', label: 'Target' }} value={20} pending={pending} onChange={() => {}} onCommit={commit} />;
+    render(control(false));
+    act(() => container.querySelector('[aria-label="Increase Target"]').click());
+    act(() => root.render(control(true)));
+    act(() => vi.advanceTimersByTime(STEP_DEBOUNCE_MS));
+    expect(commit).not.toHaveBeenCalled();
+    await act(async () => root.render(control(false)));
+    expect(commit).toHaveBeenCalledWith(21);
+  });
+
+  it('sends the last adjustment when the control is closed', () => {
+    vi.useFakeTimers();
+    const commit = vi.fn();
+    render(<DeviceControlRenderer input={{ type: 'number', label: 'Target' }} value={20} onChange={() => {}} onCommit={commit} />);
+    act(() => container.querySelector('[aria-label="Increase Target"]').click());
+    act(() => root.unmount());
+    root = null;
+    expect(commit).toHaveBeenCalledOnce();
+    expect(commit).toHaveBeenCalledWith(21);
+    act(() => vi.runAllTimers());
+    expect(commit).toHaveBeenCalledOnce();
+  });
+
+  it('serializes simultaneous numeric controls without dropping either value', async () => {
+    vi.useFakeTimers();
+    let finish;
+    const first = new Promise(resolve => { finish = resolve; });
+    const command = vi.fn().mockReturnValueOnce(first).mockResolvedValue(undefined);
+    const inputs = ['first', 'second'].map(id => ({ id, label: id, type: 'number', range: { step: 0.5 } }));
+    render(<DeviceControlList inputs={inputs} values={{ first: 20, second: 20 }} onValueChange={() => {}} onCommand={command} />);
+    act(() => container.querySelector('[aria-label="Increase first"]').click());
+    act(() => container.querySelector('[aria-label="Increase second"]').click());
+    await act(async () => vi.advanceTimersByTime(STEP_DEBOUNCE_MS));
+    expect(command).toHaveBeenCalledTimes(1);
+    await act(async () => finish());
+    expect(command).toHaveBeenCalledTimes(2);
+    expect(command).toHaveBeenLastCalledWith(inputs[1], 20.5);
+  });
+
+  it('continues queued numeric commands after a failure', async () => {
+    vi.useFakeTimers();
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      let reject;
+      const first = new Promise((resolve, fail) => { reject = fail; });
+      const command = vi.fn().mockReturnValueOnce(first).mockResolvedValue(undefined);
+      const inputs = ['first', 'second'].map(id => ({ id, label: id, type: 'number' }));
+      render(<DeviceControlList inputs={inputs} values={{ first: 20, second: 20 }} onValueChange={() => {}} onCommand={command} />);
+      act(() => container.querySelector('[aria-label="Increase first"]').click());
+      act(() => container.querySelector('[aria-label="Increase second"]').click());
+      await act(async () => vi.advanceTimersByTime(STEP_DEBOUNCE_MS));
+      const error = new Error('Rejected');
+      await act(async () => reject(error));
+      expect(warning).toHaveBeenCalledWith('Numeric control command failed.', error);
+      expect(command).toHaveBeenCalledTimes(2);
+      expect(command).toHaveBeenLastCalledWith(inputs[1], 21);
+    } finally {
+      warning.mockRestore();
+    }
   });
 
   it('skips an excluded slider value', () => {
@@ -138,7 +230,8 @@ describe('device presentation components', () => {
     expect(commit).toHaveBeenCalledWith(21);
   });
 
-  it('steps a number with stacked arrows and respects its bounds', () => {
+  it('steps a number with stacked arrows and respects its bounds', async () => {
+    vi.useFakeTimers();
     const commit = vi.fn();
     const input = { id: 'target', type: 'number', label: 'Target', range: { min: 5, max: 6, step: 0.5 } };
     function Example() {
@@ -147,11 +240,12 @@ describe('device presentation components', () => {
     }
     render(<Example />);
     act(() => container.querySelector('[aria-label="Increase Target"]').click());
-    expect(commit).toHaveBeenLastCalledWith(6);
+    expect(container.querySelector('input').value).toBe('6');
     expect(container.querySelector('[aria-label="Increase Target"]').disabled).toBe(true);
     act(() => container.querySelector('[aria-label="Decrease Target"]').click());
+    await act(async () => vi.advanceTimersByTime(STEP_DEBOUNCE_MS));
     expect(commit).toHaveBeenLastCalledWith(5.5);
-    expect(commit).toHaveBeenCalledTimes(2);
+    expect(commit).toHaveBeenCalledTimes(1);
   });
 
   it('prevents number arrow commands for mixed values', () => {
@@ -162,7 +256,8 @@ describe('device presentation components', () => {
     expect(commit).not.toHaveBeenCalled();
   });
 
-  it('sends only the adjusted value when editing then pressing an arrow', () => {
+  it('sends only the adjusted value when editing then pressing an arrow', async () => {
+    vi.useFakeTimers();
     const commit = vi.fn();
     function Example() {
       const [value, setValue] = useState(20);
@@ -177,6 +272,7 @@ describe('device presentation components', () => {
     });
     act(() => field.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: increase })));
     act(() => increase.click());
+    await act(async () => vi.advanceTimersByTime(STEP_DEBOUNCE_MS));
     expect(commit).toHaveBeenCalledOnce();
     expect(commit).toHaveBeenCalledWith(21.5);
   });
@@ -393,21 +489,25 @@ describe('device presentation components', () => {
     expect(input.type).toBe('text');
   });
 
-  it('sends an absolute temperature command from the device tile', () => {
+  it('sends an absolute temperature command from the device tile', async () => {
+    vi.useFakeTimers();
     const command = vi.fn();
     const capability = { id: 'climate.target_temperature', property: 'target_temperature', name: 'Target', value_type: 'number', access: { read: true, write: true }, range: { min: 5, max: 35, step: 0.5 }, unit: 'C' };
     const device = { id: 'emodul/zone', displayName: 'Thermostat', online: true, state: { target_temperature: 20 }, capabilities: [capability], inputs: [{ id: 'set_target_temperature', type: 'slider', label: 'Target', property: 'target_temperature', capability_id: capability.id, range: capability.range, ui: { control: 'stepper' } }] };
     render(<DeviceTile device={device} onCommand={command} />);
     act(() => container.querySelector('[aria-label="Increase Target"]').click());
+    await act(async () => vi.advanceTimersByTime(STEP_DEBOUNCE_MS));
     expect(command).toHaveBeenCalledOnce();
     expect(command).toHaveBeenCalledWith(device, { state: { target_temperature: 20.5 } });
   });
 
-  it('steps a default number control from the device tile', () => {
+  it('steps a default number control from the device tile', async () => {
+    vi.useFakeTimers();
     const command = vi.fn();
     const device = { id: 'demo/zone', displayName: 'Zone', online: true, state: { target: 20 }, inputs: [{ id: 'target', type: 'number', label: 'Target', property: 'target', range: { min: 5, max: 35, step: 0.5 } }] };
     render(<DeviceTile device={device} onCommand={command} />);
     act(() => container.querySelector('[aria-label="Increase Target"]').click());
+    await act(async () => vi.advanceTimersByTime(STEP_DEBOUNCE_MS));
     expect(command).toHaveBeenCalledOnce();
     expect(command).toHaveBeenCalledWith(device, { state: { target: 20.5 } });
   });

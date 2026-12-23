@@ -107,7 +107,7 @@ export function GroupSheet({ group, onClose }: { group: any | null; onClose: () 
       {controls.length ? <Card tone="deep" style={styles.groupControl}>
         <Text style={styles.label}>Shared controls</Text>
         <Text style={styles.hint}>Controls common to every member. Unavailable devices are skipped.</Text>
-        {controls.map((control: any) => <ControlRow key={control.id} device={group} control={control} disabled={offline || busy} onCommit={(item, value) => void sendShared(item, value)} />)}
+        {controls.map((control: any) => <ControlRow key={`${group.id}:${control.id}`} device={group} control={control} disabled={offline || busy} onCommit={sendShared} />)}
         {pendingGroups.has(group.id) ? <Text style={styles.hint}>Waiting for device confirmations…</Text> : null}
         {message && message.groupId === group.id ? <Text accessibilityRole={message.error ? 'alert' : undefined} style={message.error ? styles.error : styles.hint}>{message.text}</Text> : null}
       </Card> : null}

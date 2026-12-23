@@ -19,6 +19,28 @@ Integrations declare required secrets in their manifests. The Admin → Integrat
 
 Open Map and enable edit mode to find room, snapping and device tools beside the canvas (below it on narrow screens). Drag a device onto a room, or select a device and then select a room. Use Done to leave edit mode.
 
+Numeric control arrows show changes immediately and send the last value after a
+short pause. Different numeric controls on the same device are sent in order.
+
+## Browser-only demo
+
+Run `npm run dev:demo` or build a static deployment with `npm run build:demo`.
+Serve the output with an SPA fallback, preferably on a dedicated origin. The
+demo expands on the simulated mobile home with additional rooms and devices, keeps changes in memory until a
+reload or **Demo · Reset**, and does not connect to a HomeNavi backend. Spotify
+controls simulate playback without audio or a Spotify account. Unsupported
+operations, including integration installation and management, are reported as
+unavailable; automation runs are simulated.
+
+The Spotify demo uses the cover of *To Where You Are* by The Morriston Orpheus
+Choir, credited to [Sain (Recordiau) Cyf.](https://commons.wikimedia.org/wiki/File:To_Where_You_Are,_album_cover.jpg)
+under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The
+original image is unchanged; the player also displays a blurred, darkened
+background derived from it under the same license.
+
+The frontend Dockerfile also supports `--build-arg HOMENAVI_DEMO=true` for a
+standalone demo image. The default build remains the normal web frontend.
+
 ## Dependencies
 
 - **react** `^19.0.0`

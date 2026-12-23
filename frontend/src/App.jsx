@@ -18,6 +18,7 @@ import './App.css';
 import { isPermanentSidebarWidth } from './breakpoints.js';
 import { AuthProvider } from './context/AuthContext';
 import OAuthAuthorize from './components/Auth/OAuthAuthorize/OAuthAuthorize.jsx';
+import { DemoSpotifyPage } from './demo/DemoSpotify.jsx';
 
 export default function App() {
   const location = useLocation();
@@ -80,6 +81,11 @@ export default function App() {
             gap: '0.7rem',
           }}
         >
+          {globalThis.__HOMENAVI_DEMO__ ? (
+            <button type="button" className="hn-demo-reset" onClick={() => window.location.assign('/')}>
+              Demo · Reset
+            </button>
+          ) : null}
           <ProfileButton />
         </div>
         {!isPermanentSidebar && !sidebarOpen && (
@@ -130,6 +136,7 @@ export default function App() {
                 Host route for embedding integrations inside the app shell.
                 NOTE: /integrations/* is reserved for proxied integration content (nginx -> integration-proxy).
               */}
+              {globalThis.__HOMENAVI_DEMO__ ? <Route path="/apps/spotify/*" element={<DemoSpotifyPage />} /> : null}
               <Route path="/apps/:integrationId/*" element={<IntegrationHost />} />
               <Route path="/admin/integrations" element={<IntegrationsAdmin />} />
               <Route path="/users" element={<Users />} />

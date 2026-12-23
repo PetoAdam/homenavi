@@ -11,6 +11,7 @@ import { roomPolygonToPath } from '../../../Map/mapGeometry';
 import { readFavoriteFieldsFromErsMeta } from '../../../Map/mapErsMeta';
 import { pickStateValue } from '../../../Map/mapDeviceUtils';
 import { formatMetricValueAndUnitForKey } from '../../../../utils/stateFormat';
+import { clusterMapDevices } from '../../../../core/clusterMapDevices';
 import './MapWidget.css';
 
 function computeRoomCenter(points) {
@@ -98,6 +99,7 @@ export default function MapWidget({
 
   // Track if user is dragging to prevent navigation (must be before conditional returns)
   const [isDragging, setIsDragging] = useState(false);
+  const [previewSize, setPreviewSize] = useState({ width: 0, height: 0 });
   const dragStartPos = useRef({ x: 0, y: 0 });
 
   const previewRef = useRef(null);
@@ -154,8 +156,10 @@ export default function MapWidget({
       const paddingTop = shellStyles ? parseFloat(shellStyles.paddingTop) || 0 : 0;
       const paddingBottom = shellStyles ? parseFloat(shellStyles.paddingBottom) || 0 : 0;
 
-      const previewWidth = previewEl.getBoundingClientRect().width;
+      const { width: previewWidth, height: previewHeight } = previewEl.getBoundingClientRect();
       if (!Number.isFinite(previewWidth) || previewWidth <= 0) return;
+      setPreviewSize((previous) => previous.width === previewWidth && previous.height === previewHeight
+        ? previous : { width: previewWidth, height: previewHeight });
 
       const ratio = parseAspectRatio(settings?.aspectRatio) || parseAspectRatio(aspect) || 16 / 10;
       const mapHeight = previewWidth / ratio;
@@ -226,6 +230,17 @@ export default function MapWidget({
     });
     return map;
   }, [placements, devices]);
+
+  const clusters = useMemo(() => {
+    if (!bounds) return [];
+    const scale = Math.min(previewSize.width / (bounds.maxX - bounds.minX), previewSize.height / (bounds.maxY - bounds.minY));
+    const positioned = Object.entries(placements).map(([key, placement]) => ({
+      key,
+      mapPosition: placement?.x == null || placement?.y == null ? null : { x: Number(placement.x), y: Number(placement.y) },
+    }));
+    // Use half the mobile marker overlap distance in the dashboard preview.
+    return clusterMapDevices(positioned, scale * 2, false);
+  }, [bounds, placements, previewSize]);
 
   const handleOpenMap = useCallback(() => {
     if (editMode || isDragging) return;
@@ -346,10 +361,34 @@ export default function MapWidget({
               })}
 
               {/* Device placements */}
-              {Object.entries(placements).map(([key, pl]) => {
-                const x = Number(pl?.x);
-                const y = Number(pl?.y);
-                if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+              {clusters.map((cluster) => {
+                const { x, y } = cluster;
+                if (cluster.devices.length > 1) {
+                  const names = cluster.devices.map(({ key }) => {
+                    const device = placementDeviceMap.get(key);
+                    return device?.displayName || device?.name || key;
+                  });
+                  const openCluster = (event) => {
+                    if (editMode || isDragging) return;
+                    event.stopPropagation();
+                    navigate('/map');
+                  };
+                  return (
+                    <g key={cluster.key} className="map-widget__cluster" role={!editMode ? 'button' : undefined}
+                      tabIndex={!editMode ? 0 : undefined} aria-label={`${names.length} devices: ${names.join(', ')}. Open map`}
+                      onClick={openCluster} onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          openCluster(event);
+                        }
+                      }}>
+                      <title>{names.join(', ')}</title>
+                      <circle cx={x} cy={y} r="13" />
+                      <text x={x} y={y} dy=".35em">{cluster.devices.length}</text>
+                    </g>
+                  );
+                }
+                const { key } = cluster.devices[0];
                 const device = placementDeviceMap.get(key);
                 const isOnline = device?.online !== false;
                 const deviceName = device?.displayName || device?.name || '';

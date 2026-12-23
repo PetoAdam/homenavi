@@ -1,6 +1,7 @@
 import { beforeEach, expect, jest, test } from '@jest/globals';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 
 import { DashboardWidget } from './DashboardWidgets';
@@ -8,6 +9,8 @@ import { IntegrationWidget } from './IntegrationWidget';
 import { MapWidget } from './MapWidget';
 import { WeatherWidget } from './WeatherWidget';
 import { WidgetSettingsSheet } from './WidgetSettings';
+import { ControlRow } from '@/components/devices/DeviceComponents';
+import { STEP_DEBOUNCE_MS } from '@/shared/core';
 
 const mockNavigate = jest.fn();
 const mockWeather = jest.fn(async (_settings: any): Promise<any> => ({
@@ -159,6 +162,79 @@ const thermostat = {
   },
 };
 
+test('rapid mobile stepper presses show a preview and send one final value', async () => {
+  jest.useFakeTimers();
+  const commit = jest.fn<(_control: unknown, _value: unknown) => void>();
+  try {
+    const control = { id: 'target', label: 'Target', kind: 'stepper', value: 20, min: 5, max: 35, step: 0.5, options: [] };
+    const view = await render(<ControlRow device={thermostat} control={control} disabled={false} onCommit={commit} />);
+    await fireEvent.press(screen.getByLabelText('Increase Target'));
+    await act(async () => { jest.advanceTimersByTime(250); });
+    await fireEvent.press(screen.getByLabelText('Increase Target'));
+    expect(screen.getAllByText('21').length).toBeGreaterThan(0);
+    await act(async () => { jest.advanceTimersByTime(STEP_DEBOUNCE_MS - 1); });
+    expect(commit).not.toHaveBeenCalled();
+    await act(async () => { jest.advanceTimersByTime(1); });
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(commit).toHaveBeenCalledWith(control, 21);
+    await view.unmount();
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test('different numeric controls wait for an in-flight command instead of dropping an adjustment', async () => {
+  jest.useFakeTimers();
+  const sent = jest.fn<(_control: string, _value: number) => void>();
+  let finish!: () => void;
+  const confirmation = new Promise<void>((resolve) => { finish = resolve; });
+  let busy = false;
+  function Controls() {
+    const [disabled, setDisabled] = useState(false);
+    const commit = async (control: any, value: number) => {
+      if (busy) throw new Error('Command already in flight');
+      busy = true;
+      setDisabled(true);
+      sent(control.id, value);
+      await confirmation;
+      busy = false;
+      setDisabled(false);
+    };
+    const control = (id: string) => ({ id, label: id, kind: 'stepper', value: 20, min: 5, max: 35, step: 0.5, options: [] });
+    return <View><ControlRow device={thermostat} control={control('First')} disabled={disabled} onCommit={commit} /><ControlRow device={thermostat} control={control('Second')} disabled={disabled} onCommit={commit} /></View>;
+  }
+  try {
+    const view = await render(<Controls />);
+    await fireEvent.press(screen.getByLabelText('Increase First'));
+    await fireEvent.press(screen.getByLabelText('Increase Second'));
+    await act(async () => { jest.advanceTimersByTime(STEP_DEBOUNCE_MS); });
+    expect(sent).toHaveBeenCalledTimes(1);
+    await act(async () => { finish(); });
+    expect(sent).toHaveBeenCalledTimes(2);
+    expect(sent).toHaveBeenLastCalledWith('Second', 20.5);
+    await view.unmount();
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test('mobile steps use exact decimal values and skip excluded values', async () => {
+  jest.useFakeTimers();
+  const commit = jest.fn<(_control: unknown, _value: unknown) => void>();
+  try {
+    const control = { id: 'target', label: 'Target', kind: 'stepper', value: 0.2, min: 0, max: 1, step: 0.1, options: [], raw: { range: { except: [0.3] } } };
+    const view = await render(<ControlRow device={thermostat} control={control} disabled={false} onCommit={commit} />);
+    await fireEvent.press(screen.getByLabelText('Increase Target'));
+    await fireEvent.press(screen.getByLabelText('Increase Target'));
+    await act(async () => { jest.advanceTimersByTime(STEP_DEBOUNCE_MS); });
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(commit).toHaveBeenCalledWith(control, 0.5);
+    await view.unmount();
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
 test('single device widget displays selected fields and sends thermostat commands', async () => {
   mockHome.devices = [thermostat];
   const item = { instanceId: 'device-1', widgetType: 'homenavi.device', settings: { device_id: 'ers-thermostat', controls: ['target_temperature'], fields: ['temperature', 'missing'] } };
@@ -167,7 +243,7 @@ test('single device widget displays selected fields and sends thermostat command
   expect(screen.getByText('—')).toBeTruthy();
   expect(screen.queryByText('humidity')).toBeNull();
   await fireEvent.press(screen.getByLabelText('Increase Target temperature'));
-  expect(mockDeviceCommand).toHaveBeenCalledWith(thermostat, { state: { target_temperature: 20.5 } });
+  await waitFor(() => expect(mockDeviceCommand).toHaveBeenCalledWith(thermostat, { state: { target_temperature: 20.5 } }));
   mockHome.offline = true;
   await view.rerender(<DashboardWidget item={item} editing={false} />);
   mockDeviceCommand.mockClear();
@@ -204,7 +280,7 @@ test('a powered-off thermostat can still adjust its configured target', async ()
   mockHome.devices = [poweredOff];
   await render(<DashboardWidget item={{ instanceId: 'device-1', widgetType: 'homenavi.device', settings: { device_id: 'ers-thermostat', controls: ['target_temperature'] } }} editing={false} />);
   await fireEvent.press(screen.getByLabelText('Increase Target temperature'));
-  expect(mockDeviceCommand).toHaveBeenCalledWith(poweredOff, { state: { target_temperature: 20.5 } });
+  await waitFor(() => expect(mockDeviceCommand).toHaveBeenCalledWith(poweredOff, { state: { target_temperature: 20.5 } }));
 });
 
 test('capability-only controls honor saved keys and surface command errors', async () => {
@@ -217,7 +293,7 @@ test('capability-only controls honor saved keys and surface command errors', asy
   await render(<DashboardWidget item={{ instanceId: 'device-1', widgetType: 'homenavi.device', settings: { device_id: 'ers-thermostat', controls: ['TARGET'] } }} editing={false} />);
   expect(screen.getByText(/Rejected/)).toBeTruthy();
   await fireEvent.press(screen.getByLabelText('Increase Target'));
-  expect(mockDeviceCommand).toHaveBeenCalledWith(device, { state: { target: 21 } });
+  await waitFor(() => expect(mockDeviceCommand).toHaveBeenCalledWith(device, { state: { target: 21 } }));
 });
 
 test('single device settings initially select all controls when controls are unspecified', async () => {

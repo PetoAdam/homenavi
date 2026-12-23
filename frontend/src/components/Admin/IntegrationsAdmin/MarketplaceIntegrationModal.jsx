@@ -19,6 +19,7 @@ export default function MarketplaceIntegrationModal({
   integration,
   onClose,
   onInstallIntegration,
+  installDisabledReason = '',
   installing,
   installStatus,
   installedIds,
@@ -123,13 +124,16 @@ export default function MarketplaceIntegrationModal({
               <div className="integrations-admin-card-title">Install</div>
               <div className="integrations-admin-item-actions">
                 <Button
-                  variant={isInstalled ? 'secondary' : 'primary'}
+                  variant={isInstalled || installDisabledReason ? 'secondary' : 'primary'}
+                  className={installDisabledReason && !isInstalled ? 'integrations-admin-demo-disabled' : ''}
                   onClick={() => onInstallIntegration(integration)}
-                  disabled={isInstalled || installing[integration.id]}
+                  disabled={Boolean(installDisabledReason) || isInstalled || installing[integration.id]}
+                  title={!isInstalled ? installDisabledReason || undefined : undefined}
                 >
-                  {isInstalled ? 'Installed' : (installing[integration.id] ? 'Installing…' : 'Install')}
+                  {isInstalled ? 'Installed' : (installDisabledReason ? 'Unavailable in demo' : (installing[integration.id] ? 'Installing…' : 'Install'))}
                 </Button>
               </div>
+              {installDisabledReason ? <p className="integrations-admin-demo-notice">{installDisabledReason}</p> : null}
               {installing[integration.id] ? (
                 <div className="integrations-admin-install-status">
                   <div className="integrations-admin-install-meta">

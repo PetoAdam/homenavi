@@ -1,4 +1,5 @@
-import { ReactNode, useRef, useState } from 'react';
+import { useIsFocused } from 'expo-router';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, NativeScrollEvent, NativeSyntheticEvent, Platform, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GestureDetector, useNativeGesture } from 'react-native-gesture-handler';
@@ -13,12 +14,33 @@ const webHorizontalGestureScroll = { flexGrow: 1, touchAction: 'pan-y' as const 
 
 export function Screen({ title, subtitle, children, refreshable = true, showOffline = true, showRealtime = true, headerAccessory, scrollGesture, horizontalSwipe = false, onScrollMetrics }: { title?: string; subtitle?: string; children: ReactNode; refreshable?: boolean; showOffline?: boolean; showRealtime?: boolean; headerAccessory?: ReactNode; scrollGesture?: ReturnType<typeof useNativeGesture>; horizontalSwipe?: boolean; onScrollMetrics?: (event: NativeScrollEvent) => void }) {
   const insets = useSafeAreaInsets();
-  const { refresh, refreshing, offline, freshness, usingOfflineCache, missingOfflineDomains, cacheError, realtimeDisconnected } = useHomeData();
+  const { refresh, offline, freshness, usingOfflineCache, missingOfflineDomains, cacheError, realtimeDisconnected } = useHomeData();
+  const focused = useIsFocused();
+  const [pullRefreshing, setPullRefreshing] = useState(false);
+  const refreshGeneration = useRef(0);
   const reducedMotion = useReducedMotion();
   const { setHidden: setNavigationHidden } = useNavigationVisibility();
   const [translate] = useState(() => new Animated.Value(0));
   const lastOffset = useRef(0);
   const [hidden, setHidden] = useState(false);
+
+  useEffect(() => {
+    if (!focused) return undefined;
+    return () => {
+      refreshGeneration.current += 1;
+      setPullRefreshing(false);
+    };
+  }, [focused]);
+
+  const onRefresh = () => {
+    const generation = ++refreshGeneration.current;
+    setPullRefreshing(true);
+    void refresh()
+      .catch((error: unknown) => console.warn('Refresh failed.', error))
+      .finally(() => {
+        if (refreshGeneration.current === generation) setPullRefreshing(false);
+      });
+  };
 
   const setTopBarHidden = (nextHidden: boolean) => {
     setNavigationHidden(nextHidden);
@@ -43,6 +65,8 @@ export function Screen({ title, subtitle, children, refreshable = true, showOffl
     }
   };
 
+  // iOS can retain a native pull animation across tab detachment, even before onRefresh fires.
+  const refreshControlKey = Platform.OS === 'ios' ? (focused ? 'focused' : 'blurred') : undefined;
   const content = <Animated.ScrollView
         testID="screen-scroll"
         style={Platform.OS === 'web' && horizontalSwipe ? webHorizontalGestureScroll : undefined}
@@ -50,7 +74,7 @@ export function Screen({ title, subtitle, children, refreshable = true, showOffl
         onScroll={onScroll}
         scrollEventThrottle={16}
         keyboardShouldPersistTaps="handled"
-        refreshControl={refreshable ? <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primaryLight} colors={[colors.primary]} progressViewOffset={insets.top + 40} /> : undefined}
+        refreshControl={refreshable ? <RefreshControl key={refreshControlKey} refreshing={focused && pullRefreshing} onRefresh={onRefresh} tintColor={colors.primaryLight} colors={[colors.primary]} progressViewOffset={insets.top + 40} /> : undefined}
       >
         {showOffline && offline ? (
           <View style={styles.banner}>

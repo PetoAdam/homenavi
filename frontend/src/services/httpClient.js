@@ -8,6 +8,11 @@ const instance = axios.create({
   timeout: 15000,
 });
 
+export function installDemoAdapter(adapter) {
+  instance.defaults.adapter = adapter;
+  axios.defaults.adapter = adapter;
+}
+
 // Access token in-memory cache (AuthContext should also update this)
 let currentAccessToken = null;
 const COOKIE_SESSION = 'cookie-session';

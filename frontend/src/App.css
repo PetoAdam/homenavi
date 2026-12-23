@@ -140,3 +140,15 @@ body::before {
     animation: none;
   }
 }
+.hn-demo-reset {
+  border: 1px solid rgba(242, 216, 158, 0.3);
+  border-radius: 999px;
+  background: #504a3a;
+  color: #f2d89e;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0.5rem 0.75rem;
+  cursor: pointer;
+}
+
+.hn-demo-reset:hover { background: #625a44; }

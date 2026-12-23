@@ -20,6 +20,7 @@ const mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
   router: { setParams: jest.fn((params: Record<string, string>) => Object.assign(mockParams, params)), navigate: jest.fn() },
   useLocalSearchParams: () => mockParams,
+  useIsFocused: () => true,
 }));
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };

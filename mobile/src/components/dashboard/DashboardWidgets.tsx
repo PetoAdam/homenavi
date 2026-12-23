@@ -56,7 +56,7 @@ function SingleDevice({ device, settings }: { device: any; settings: any }) {
   const state = device.raw?.state && typeof device.raw.state === 'object' ? device.raw.state : {};
   const capabilities = [...(Array.isArray(device.raw?.capabilities) ? device.raw.capabilities : []), ...(Array.isArray(state.capabilities) ? state.capabilities : [])];
   const fields = Array.isArray(settings?.fields) ? settings.fields.filter((key: unknown): key is string => typeof key === 'string') : [];
-  const commit = (control: any, value: any) => void sendDeviceCommand(device, buildDeviceCommand(control, value));
+  const commit = (control: any, value: any) => sendDeviceCommand(device, buildDeviceCommand(control, value));
   return (
     <View>
       <View style={styles.deviceRow}>

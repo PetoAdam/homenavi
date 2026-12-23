@@ -18,7 +18,8 @@ import {
 import GlassSwitch from '../GlassSwitch/GlassSwitch';
 import GlassSelect from '../GlassSelect/GlassSelect';
 import ColorPickerControl from '../ColorPickerControl/ColorPickerControl';
-import { isValidControlOverride, resolveControlComponent, resolveInputLabel, sanitizeInputKey, toControlBoolean } from './deviceControlUtils';
+import { decimalPlaces, isExcludedNumber, isValidControlOverride, resolveControlComponent, resolveInputLabel, sanitizeInputKey, steppedValue, toControlBoolean } from './deviceControlUtils';
+import { useDebouncedStep } from '../../../core/useDebouncedStep';
 import './DeviceControlRenderer.css';
 
 // ────────────────────────────────────────────────────────────────────
@@ -228,33 +229,6 @@ function OnOffSelectControl({ input, value, pending, onChange, annotation, mixed
   );
 }
 
-function isExcludedNumber(value, range) {
-  return Array.isArray(range?.except) && range.except.some(excluded => Number(excluded) === value);
-}
-
-function decimalPlaces(value) {
-  const [mantissa, exponent = '0'] = String(value).toLowerCase().split('e');
-  return Math.max(0, (mantissa.split('.')[1]?.length || 0) - Number(exponent));
-}
-
-function steppedValue(current, direction, min, max, step, range) {
-  const base = min ?? 0;
-  const position = (current - base) / step;
-  let index = direction > 0 ? Math.floor(position + 1e-9) + 1 : Math.ceil(position - 1e-9) - 1;
-	if (min !== undefined) index = Math.max(0, index);
-	if (max !== undefined) index = Math.min(Math.floor((max - base) / step + 1e-9), index);
-  const precision = Math.min(100, Math.max(decimalPlaces(base), decimalPlaces(step)));
-  const exclusions = Array.isArray(range?.except) ? range.except.length : 0;
-  for (let attempt = 0; attempt <= exclusions; attempt++) {
-    if (min !== undefined && index < 0) return current;
-    if (max !== undefined && index > Math.floor((max - base) / step + 1e-9)) return current;
-    const next = Number((base + index * step).toFixed(precision));
-    if (!isExcludedNumber(next, range)) return next;
-    index += direction;
-  }
-  return current;
-}
-
 function isStepAligned(value, min, step) {
   const position = (value - (min ?? 0)) / step;
   return Number.isFinite(position) && Number.isSafeInteger(Math.round(position)) && Math.abs(position - Math.round(position)) <= Number.EPSILON * Math.max(1, Math.abs(position)) * 4;
@@ -272,7 +246,8 @@ function isValidNumericField(field, min, max, step, range) {
   return Number.isFinite(value) && (min === undefined || value >= min) && (max === undefined || value <= max) && isStepAligned(value, min, step) && !isExcludedNumber(value, range);
 }
 
-function NumberControl({ input, value, pending, onChange, onCommit, annotation, mixed }) {
+function NumberControl({ input, value, pending, onChange, onCommit, annotation, mixed, commandScope }) {
+  const steps = useDebouncedStep(onCommit, pending, React, commandScope);
   const key = sanitizeInputKey(input);
   const icon = ICON_BY_INPUT_TYPE.number;
   const label = resolveInputLabel(input);
@@ -282,10 +257,11 @@ function NumberControl({ input, value, pending, onChange, onCommit, annotation, 
   const min = Number.isFinite(range.min) ? range.min : undefined;
   const max = Number.isFinite(range.max) ? range.max : undefined;
   const step = Number.isFinite(range.step) && range.step > 0 ? range.step : 1;
-  const current = value === '' || value === null || value === undefined ? NaN : Number(value);
+  const displayed = steps.draft ?? value;
+  const current = displayed === '' || displayed === null || displayed === undefined ? NaN : Number(displayed);
   const valid = Number.isFinite(current);
   const unit = input.capability?.unit || input.unit;
-  const displayValue = dirty.current ? value : normalizeAlignedNumber(value, min, step);
+  const displayValue = dirty.current ? value : normalizeAlignedNumber(displayed, min, step);
   const commit = (field) => {
     if (!dirty.current || !isValidNumericField(field, min, max, step, range)) return;
     dirty.current = false;
@@ -297,7 +273,7 @@ function NumberControl({ input, value, pending, onChange, onCommit, annotation, 
     if (next === current) return;
     dirty.current = false;
     onChange(next);
-    onCommit(next);
+    steps.schedule(next);
   };
 
   return (
@@ -316,6 +292,7 @@ function NumberControl({ input, value, pending, onChange, onCommit, annotation, 
           placeholder={mixed ? 'Mixed' : undefined}
           disabled={pending}
           onChange={e => {
+            steps.cancel();
             dirty.current = true;
             const raw = e.target.value;
             if (raw === '') {
@@ -337,7 +314,8 @@ function NumberControl({ input, value, pending, onChange, onCommit, annotation, 
   );
 }
 
-function StepperControl({ input, value, pending, onChange, onCommit, annotation, mixed }) {
+function StepperControl({ input, value, pending, onChange, onCommit, annotation, mixed, commandScope }) {
+  const steps = useDebouncedStep(onCommit, pending, React, commandScope);
   const label = resolveInputLabel(input);
   const dirty = useRef(false);
   const fieldRef = useRef(null);
@@ -345,16 +323,17 @@ function StepperControl({ input, value, pending, onChange, onCommit, annotation,
   const min = Number.isFinite(range.min) ? range.min : undefined;
   const max = Number.isFinite(range.max) ? range.max : undefined;
   const step = Number.isFinite(range.step) && range.step > 0 ? range.step : 1;
-  const current = value === '' || value === null || value === undefined ? NaN : Number(value);
+  const displayed = steps.draft ?? value;
+  const current = displayed === '' || displayed === null || displayed === undefined ? NaN : Number(displayed);
   const valid = Number.isFinite(current);
-  const displayValue = dirty.current ? value : normalizeAlignedNumber(value, min, step);
+  const displayValue = dirty.current ? value : normalizeAlignedNumber(displayed, min, step);
   const adjust = (direction) => {
     if (!valid || mixed) return;
     const bounded = steppedValue(current, direction, min, max, step, range);
     if (bounded === current) return;
     dirty.current = false;
     onChange(bounded);
-    onCommit(bounded);
+    steps.schedule(bounded);
   };
   const commit = (field) => {
     if (!dirty.current || !isValidNumericField(field, min, max, step, range)) return;
@@ -371,7 +350,7 @@ function StepperControl({ input, value, pending, onChange, onCommit, annotation,
       <div className="dcr-stepper" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) commit(fieldRef.current); }}>
         <button type="button" title={`Decrease ${label}`} aria-label={`Decrease ${label}`} disabled={pending || mixed || !valid || (min !== undefined && current <= min)} onClick={() => adjust(-1)}><FontAwesomeIcon icon={faMinus} /></button>
         <div className="dcr-number-field dcr-stepper-value">
-          <input ref={fieldRef} type="number" aria-label={label} min={min} max={max} step={step} value={mixed && !dirty.current ? '' : displayValue ?? ''} style={{ width: `${Math.max(3, String(displayValue ?? '').length + 1)}ch` }} disabled={pending} onChange={event => { dirty.current = true; onChange(event.target.value === '' ? '' : Number(event.target.value)); }} onKeyUp={event => { if (event.key === 'Enter') commit(event.currentTarget); }} />
+          <input ref={fieldRef} type="number" aria-label={label} min={min} max={max} step={step} value={mixed && !dirty.current ? '' : displayValue ?? ''} style={{ width: `${Math.max(3, String(displayValue ?? '').length + 1)}ch` }} disabled={pending} onChange={event => { steps.cancel(); dirty.current = true; onChange(event.target.value === '' ? '' : Number(event.target.value)); }} onKeyUp={event => { if (event.key === 'Enter') commit(event.currentTarget); }} />
           {input.capability?.unit || input.unit ? <span className="dcr-number-unit">{input.capability?.unit || input.unit}</span> : null}
         </div>
         <button type="button" title={`Increase ${label}`} aria-label={`Increase ${label}`} disabled={pending || mixed || !valid || (max !== undefined && current >= max)} onClick={() => adjust(1)}><FontAwesomeIcon icon={faPlus} /></button>
@@ -481,7 +460,7 @@ function ColorControl({ input, value, pending, onChange, onCommit, annotation, m
  * @param {Function} props.onChange - Called when value changes (for immediate UI feedback)
  * @param {Function} props.onCommit - Called when value should be sent to device (command)
  */
-export function DeviceControlRenderer({ input, value, pending, onChange, onCommit }) {
+export function DeviceControlRenderer({ input, value, pending, onChange, onCommit, commandScope }) {
   if (!input) return null;
 
   const annotation = input.annotation || '';
@@ -491,7 +470,7 @@ export function DeviceControlRenderer({ input, value, pending, onChange, onCommi
   case 'checkbox':
     return <CheckboxControl input={input} value={value} pending={pending} annotation={annotation} mixed={mixed} onChange={next => { onChange(next); onCommit(next); }} />;
   case 'stepper':
-    return <StepperControl input={input} value={value} pending={pending} annotation={annotation} mixed={mixed} onChange={onChange} onCommit={onCommit} />;
+    return <StepperControl input={input} value={value} pending={pending} annotation={annotation} mixed={mixed} onChange={onChange} onCommit={onCommit} commandScope={commandScope} />;
   case 'buttons':
     return <ActionButtonsControl input={input} pending={pending} annotation={annotation} onCommit={onCommit} />;
   case 'text':
@@ -565,11 +544,12 @@ export function DeviceControlRenderer({ input, value, pending, onChange, onCommi
         pending={pending}
         annotation={annotation}
         mixed={mixed}
+        commandScope={commandScope}
         onChange={onChange}
         onCommit={val => {
           if (val !== '' && val !== null && val !== undefined) {
             const numeric = Number(val);
-            if (!Number.isNaN(numeric)) onCommit(numeric);
+            if (!Number.isNaN(numeric)) return onCommit(numeric);
           }
         }}
       />
@@ -610,8 +590,10 @@ export default function DeviceControlList({
   onCommand,
   layout = 'cards',
   collapseAfter = 5,
+  commandScope,
 }) {
   const [showAll, setShowAll] = useState(false);
+  const localScope = useRef({});
   const hasExtra = inputs.length > collapseAfter;
   const visibleInputs = useMemo(
     () => (showAll ? inputs : inputs.slice(0, collapseAfter)),
@@ -627,7 +609,7 @@ export default function DeviceControlList({
   };
 
   const handleCommit = (input, val) => {
-    if (onCommand) onCommand(input, val);
+    if (onCommand) return onCommand(input, val);
   };
 
   // Stop propagation to prevent parent onClick handlers from firing
@@ -650,6 +632,7 @@ export default function DeviceControlList({
             input={input}
             value={value}
             pending={pending}
+            commandScope={commandScope || localScope.current}
             onChange={val => handleChange(input, val)}
             onCommit={val => handleCommit(input, val)}
           />

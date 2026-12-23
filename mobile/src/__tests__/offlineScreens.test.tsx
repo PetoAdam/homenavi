@@ -16,7 +16,7 @@ import { HomeDataProvider } from '@/state/HomeDataProvider';
 const mockRead = jest.fn<() => Promise<CacheSnapshot[]>>();
 const mockCache = { identity: { serverId: 'home', userId: 'user', role: 'resident', verifiedAt: Date.now() }, readAll: () => mockRead(), getUsage: async () => 1, pruneBefore: async () => {}, write: async () => {}, updateVerifiedAt: async () => {}, revoke: () => {}, close: async () => {} };
 jest.mock('@/state/SessionProvider', () => ({ useSession: () => ({ status: 'offline-ready', client: null, offlineCache: mockCache, offlineCacheError: '', markUnauthorized: jest.fn(), retry: jest.fn(), getSessionEpoch: () => 0, user: { id: 'user', role: 'resident' }, profile: { id: 'home', baseUrl: 'https://home.example' } }) }));
-jest.mock('expo-router', () => ({ router: { setParams: jest.fn(), navigate: jest.fn() }, useLocalSearchParams: () => ({}) }));
+jest.mock('expo-router', () => ({ router: { setParams: jest.fn(), navigate: jest.fn() }, useLocalSearchParams: () => ({}), useIsFocused: () => true }));
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
 async function open(element: React.ReactNode) {
