@@ -2,7 +2,7 @@ name: Verify and Package Weather Service Container
 
 on:
   push:
-    branches: ["**"]
+    branches: ["**", "!feature/browser-demo"]
   pull_request:
     branches: ["main"]
 

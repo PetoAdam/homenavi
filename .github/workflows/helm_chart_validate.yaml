@@ -10,6 +10,7 @@ on:
   push:
     branches:
       - main
+      - feature/browser-demo
     paths:
       - "helm/homenavi/**"
       - ".github/workflows/helm_chart_validate.yaml"

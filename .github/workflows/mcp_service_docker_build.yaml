@@ -2,7 +2,7 @@ name: Verify and Package MCP Service Container
 
 on:
   push:
-    branches: ["**"]
+    branches: ["**", "!feature/browser-demo"]
     paths: ["mcp-service/**", "shared/**", ".github/workflows/mcp_service_docker_build.yaml"]
   pull_request:
     branches: [main]

@@ -17,7 +17,21 @@ env:
   CHART_REGISTRY_NAMESPACE: charts
 
 jobs:
+  validate-demo-chart:
+    if: ${{ contains(github.ref_name, '-demo.') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - run: helm lint "$CHART_PATH" && helm template "$CHART_NAME" "$CHART_PATH" > /dev/null
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.14.1'
+      - run: npm ci --ignore-scripts --prefix frontend
+      - run: node --test .github/scripts/chart-release-gate.test.cjs
+
   release-chart:
+    if: ${{ !contains(github.ref_name, '-demo.') }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
 

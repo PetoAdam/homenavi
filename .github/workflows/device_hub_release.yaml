@@ -2,7 +2,7 @@ name: Release Device Hub Docker Image
 
 on:
   push:
-    tags: ['v*']
+    tags: ['v*', '!v*-demo.*']
 
 permissions:
   contents: write

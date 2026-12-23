@@ -5,7 +5,8 @@ Status: In progress
 ## Implemented Foundation
 
 - Docker Compose defaults to successfully released `latest` images; setting `HN_VERSION` still pins every Homenavi image to a specific release.
-- The reusable release workflow publishes every immutable release tag. Only stable semantic version tags (`v<major>.<minor>.<patch>`) also publish `latest`; the workflow inspects every published GHCR manifest so a missing tag fails the release.
+- The reusable release workflow publishes immutable release tags for the selected services. Only stable semantic version tags (`v<major>.<minor>.<patch>`) also publish `latest`; the workflow inspects every published GHCR manifest so a missing tag fails the release.
+- Browser-demo tags (`v*-demo.*`) publish only the frontend image and run Helm validation without publishing the full-stack chart. Demo-branch pushes skip backend container builds; normal releases retain all image and chart gates.
 - `.env.ci`, `docker-compose.ci.yml`, and `compose_smoke.yaml` now create an isolated, branch-built Compose stack and gate on public gateway health, strict authentication, and a unique non-retained MQTT state event persisted through history-service and queried through the gateway.
 - The CI override keeps hardware-only `zigbee2mqtt` out of the smoke deployment and replaces the developer PostgreSQL bind mount with a project-scoped named volume. Authentication is now a strict smoke gate; authorization, integration, command-lifecycle, and automation flows remain for the next slices. Valkey remains standalone in Compose by design.
 - The Minikube HA workflow installs CNPG `1.25.1`, validates live three-replica workloads, Valkey Sentinel master discovery, three-node VerneMQ discovery, and the four shared MQTT groups. It also rejects persistent-volume mounts on stateless core replicas and force-replaces one replica from each shared-MQTT tier before requiring recovery to `3/3`; the workflow always removes its isolated namespace.

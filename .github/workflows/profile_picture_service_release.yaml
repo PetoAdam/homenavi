@@ -2,7 +2,7 @@ name: Release Profile Picture Service Docker Image
 
 on:
   push:
-    tags: ['v*']
+    tags: ['v*', '!v*-demo.*']
 
 permissions:
   contents: write

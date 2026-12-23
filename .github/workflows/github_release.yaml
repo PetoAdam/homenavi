@@ -2,7 +2,7 @@ name: Create GitHub Release
 
 on:
   push:
-    tags: ['v*']
+    tags: ['v*', '!v*-demo.*']
   workflow_dispatch:
     inputs:
       tag_name:

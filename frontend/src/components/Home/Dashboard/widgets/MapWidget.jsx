@@ -116,6 +116,7 @@ export default function MapWidget({
     accessToken,
     realtimeDevices,
   });
+  const previewLoading = Boolean(bootstrapping || loading || realtimeLoading);
 
   const layoutRooms = useMemo(() => {
     return mergeRoomsFromErs({ rooms: [] }, rooms).rooms || [];
@@ -215,7 +216,7 @@ export default function MapWidget({
         // ignore
       }
     };
-  }, [aspect, instanceId, settings?.aspectRatio]);
+  }, [aspect, instanceId, settings?.aspectRatio, previewLoading, isResidentOrAdmin]);
 
   // Build a map of placement key -> device info for navigation
   const placementDeviceMap = useMemo(() => {
@@ -284,8 +285,6 @@ export default function MapWidget({
       navigate(`/devices/${encodeURIComponent(id)}`);
     }
   }, [editMode, placementDeviceMap, navigate]);
-
-  const previewLoading = Boolean(bootstrapping || loading || realtimeLoading);
 
   // Determine status for unauthorized
   let status = null;

@@ -30,6 +30,35 @@ test('the chart push is ordered after the image gate', () => {
   assert.ok(steps.indexOf('Push chart to GHCR') > steps.indexOf('Wait for release images'));
 });
 
+test('demo tags run only frontend release and Helm validation', () => {
+  const workflowFiles = fs.readdirSync('.github/workflows').filter((name) => name.endsWith('_release.yaml'));
+  assert.ok(workflowFiles.length > 10);
+  for (const name of workflowFiles) {
+    const workflow = yaml.load(fs.readFileSync(`.github/workflows/${name}`, 'utf8'));
+    const expected = ['frontend_release.yaml', 'helm_chart_release.yaml'].includes(name)
+      ? ['v*'] : ['v*', '!v*-demo.*'];
+    assert.deepEqual(workflow.on.push.tags, expected, name);
+  }
+  const helm = yaml.load(fs.readFileSync('.github/workflows/helm_chart_release.yaml', 'utf8'));
+  assert.equal(helm.jobs['validate-demo-chart'].if, "${{ contains(github.ref_name, '-demo.') }}");
+  assert.equal(helm.jobs['release-chart'].if, "${{ !contains(github.ref_name, '-demo.') }}");
+  assert.ok(helm.jobs['validate-demo-chart'].steps.some((step) => step.run?.includes('helm lint')));
+  assert.ok(!helm.jobs['validate-demo-chart'].steps.some((step) => step.run?.includes('helm push')));
+});
+
+test('demo branch pushes exclude backend container builds', () => {
+  const workflowFiles = fs.readdirSync('.github/workflows').filter((name) => name.endsWith('_docker_build.yaml'));
+  assert.ok(workflowFiles.length > 10);
+  for (const name of workflowFiles) {
+    const workflow = yaml.load(fs.readFileSync(`.github/workflows/${name}`, 'utf8'));
+    const expected = name === 'frontend_docker_build.yaml' ? ['**'] : ['**', '!feature/browser-demo'];
+    assert.deepEqual(workflow.on.push.branches, expected, name);
+    assert.deepEqual(workflow.on.pull_request.branches, ['main'], name);
+  }
+  const helmValidation = yaml.load(fs.readFileSync('.github/workflows/helm_chart_validate.yaml', 'utf8'));
+  assert.deepEqual(helmValidation.on.push.branches, ['main', 'feature/browser-demo']);
+});
+
 test('waits for successful workflows and available images', async () => {
   let time = 0;
   let attempts = 0;
