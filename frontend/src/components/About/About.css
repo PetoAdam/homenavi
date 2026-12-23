@@ -107,6 +107,7 @@
   height: 3.875rem;
   display: block;
   object-fit: cover;
+  border-radius: 13px;
 }
 
 .about-brand-copy {
