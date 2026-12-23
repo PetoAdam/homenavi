@@ -58,13 +58,13 @@ function createDemoState(expanded: boolean) {
       meta: { map: { points: [{ x: x1, y: y1 }, { x: x2, y: y1 }, { x: x2, y: y2 }, { x: x1, y: y2 }] } },
     }));
     const fixtures = [
-      ['desk', 'Desk lamp', 'room-office', 90, 420, 0, ['brightness', 'color_temp']],
-      ['office-strip', 'Office light strip', 'room-office', 104, 430, 4, ['brightness']],
+      ['desk', 'Desk lamp', 'room-office', 90, 385, 0, ['brightness', 'color_temp']],
+      ['office-strip', 'Office light strip', 'room-office', 104, 485, 4, ['brightness']],
       ['office-climate', 'Office climate', 'room-office', 180, 400, 5, ['temperature', 'humidity']],
-      ['bedside-left', 'Bedside lamp', 'room-bedroom', 470, 240, 0, ['brightness', 'color_temp']],
-      ['bedside-right', 'Reading light', 'room-bedroom', 485, 248, 4, ['brightness']],
+      ['bedside-left', 'Bedside lamp', 'room-bedroom', 470, 215, 0, ['brightness', 'color_temp']],
+      ['bedside-right', 'Reading light', 'room-bedroom', 485, 310, 4, ['brightness']],
       ['bathroom-light', 'Bathroom lights', 'room-bathroom', 330, 420, 0, ['brightness']],
-      ['hallway-light', 'Hallway lights', 'room-hallway', 550, 395, 4, ['brightness']],
+      ['hallway-light', 'Hallway lights', 'room-hallway', 550, 355, 4, ['brightness']],
       ['dining-light', 'Dining pendant', 'room-dining', 820, 95, 0, ['brightness', 'color_temp']],
       ['terrace-light', 'Terrace lights', 'room-terrace', 820, 320, 4, ['brightness']],
       ['terrace-climate', 'Outdoor climate', 'room-terrace', 850, 330, 5, ['temperature', 'humidity']],
@@ -89,7 +89,7 @@ function createDemoState(expanded: boolean) {
       inputs: [{ id: 'on', type: 'toggle', label: 'Power', property: 'on' }, { id: 'target_temperature', type: 'number', label: 'Target temperature', property: 'target_temperature', range: { min: 16, max: 28, step: 0.5 } }],
       configuration: { ready: true, status: 'configured' }, online: true, last_seen: now(), state: { on: true, target_temperature: 21.5, temperature: 21.1 }, state_updated_at: now(),
     });
-    ersDevices.push({ id: 'ers-thermostat', name: 'Home thermostat', room_id: 'room-hallway', meta: { map: { x: 570, y: 400, favorite_fields: ['target_temperature', 'temperature'] } }, tags: [tag('climate', 'Climate')], hdp_external_ids: [thermostatId] });
+    ersDevices.push({ id: 'ers-thermostat', name: 'Home thermostat', room_id: 'room-hallway', meta: { map: { x: 570, y: 420, favorite_fields: ['target_temperature', 'temperature'] } }, tags: [tag('climate', 'Climate')], hdp_external_ids: [thermostatId] });
   }
   const groupView = (id: string, name: string, deviceIds: string[]) => ({
     id,
@@ -112,7 +112,28 @@ function createDemoState(expanded: boolean) {
     { id: 'wf-evening', name: 'Evening wind down', enabled: true, sort_order: 1, source_kind: 'graph', definition: { version: 'automation', nodes: [{ id: 'schedule', kind: 'trigger.schedule', x: 0, y: 0, data: { cron: '0 30 18 * * *', ui: { schedule_mode: 'cron' } } }, { id: 'dim', kind: 'action.send_command', x: 380, y: 0, data: { command: 'dim lights', targets: { type: 'selector', selector: 'tag:lighting' } } }], edges: [{ from: 'schedule', to: 'dim' }] } },
     { id: 'wf-away', name: 'Away from home', enabled: false, sort_order: 2, source_kind: 'graph', definition: { version: 'automation', nodes: [{ id: 'manual', kind: 'trigger.manual', x: 0, y: 0 }, { id: 'off', kind: 'action.send_command', x: 380, y: 0, data: { command: 'turn off', targets: { type: 'selector', selector: 'tag:lighting' } } }], edges: [{ from: 'manual', to: 'off' }] } },
   ];
-  if (expanded) workflows[2].enabled = true;
+  if (expanded) {
+    Object.assign(workflows[0], { definition: { version: 'automation', nodes: [
+      { id: 'manual', kind: 'trigger.manual', x: 0, y: 0 },
+      { id: 'schedule', kind: 'trigger.schedule', x: 0, y: 160, data: { cron: '0 0 7 * * *', ui: { schedule_mode: 'cron' } } },
+      { id: 'living-lights', kind: 'action.send_command', x: 300, y: 80, data: { command: 'turn on', targets: { type: 'selector', selector: 'group:Living room lights' }, args: { on: true, brightness: 180 } } },
+      { id: 'wait', kind: 'logic.sleep', x: 580, y: 80, data: { duration_sec: 30 } },
+      { id: 'kitchen-light', kind: 'action.send_command', x: 850, y: 80, data: { command: 'turn on', targets: { type: 'device', ids: ['zigbee/0x00124b0000000002'] }, args: { on: true, brightness: 160 } } },
+    ], edges: [{ from: 'manual', to: 'living-lights' }, { from: 'schedule', to: 'living-lights' }, { from: 'living-lights', to: 'wait' }, { from: 'wait', to: 'kitchen-light' }] } });
+    Object.assign(workflows[1], { definition: { version: 'automation', nodes: [
+      { id: 'schedule', kind: 'trigger.schedule', x: 0, y: 0, data: { cron: '0 30 18 * * *', ui: { schedule_mode: 'cron' } } },
+      { id: 'dim', kind: 'action.send_command', x: 300, y: 0, data: { command: 'dim lights', targets: { type: 'selector', selector: 'group:Evening ambience' }, args: { on: true, brightness: 100 } } },
+      { id: 'wait', kind: 'logic.sleep', x: 580, y: 0, data: { duration_sec: 600 } },
+      { id: 'bedroom', kind: 'action.send_command', x: 850, y: 0, data: { command: 'turn on', targets: { type: 'selector', selector: 'group:Bedroom lighting' }, args: { on: true, brightness: 75 } } },
+    ], edges: [{ from: 'schedule', to: 'dim' }, { from: 'dim', to: 'wait' }, { from: 'wait', to: 'bedroom' }] } });
+    Object.assign(workflows[2], { enabled: true, definition: { version: 'automation', nodes: [
+      { id: 'manual', kind: 'trigger.manual', x: 0, y: 0 },
+      { id: 'lights-off', kind: 'action.send_command', x: 300, y: 0, data: { command: 'turn off', targets: { type: 'selector', selector: 'tag:lighting' }, args: { on: false } } },
+      { id: 'wait', kind: 'logic.sleep', x: 580, y: 0, data: { duration_sec: 10 } },
+      { id: 'climate', kind: 'action.send_command', x: 850, y: -80, data: { command: 'set temperature', targets: { type: 'device', ids: ['demo/thermostat'] }, args: { target_temperature: 18 } } },
+      { id: 'plug-off', kind: 'action.send_command', x: 850, y: 80, data: { command: 'turn off', targets: { type: 'device', ids: ['demo/laundry'] }, args: { on: false } } },
+    ], edges: [{ from: 'manual', to: 'lights-off' }, { from: 'lights-off', to: 'wait' }, { from: 'wait', to: 'climate' }, { from: 'wait', to: 'plug-off' }] } });
+  }
   const runs: Record<string, any[]> = {
     'wf-morning': [{ id: 'run-1', workflow_id: 'wf-morning', status: 'success', started_at: new Date(Date.now() - 6 * 3600_000).toISOString(), finished_at: new Date(Date.now() - 6 * 3600_000 + 1200).toISOString() }],
     'wf-evening': [{ id: 'run-2', workflow_id: 'wf-evening', status: 'success', started_at: new Date(Date.now() - 20 * 3600_000).toISOString() }],

@@ -18,6 +18,21 @@ export function createBrowserDemo() {
   let dashboardReady;
   const mqttListeners = new Set();
   const socketListeners = new Map();
+  let pairingSession = null;
+  let pairingTimers = [];
+  const stopPairingTimers = () => {
+    pairingTimers.forEach(clearTimeout);
+    pairingTimers = [];
+  };
+  const updatePairing = (status) => {
+    if (!pairingSession) return;
+    pairingSession = { ...pairingSession, status, stage: status, active: !['completed', 'stopped'].includes(status) };
+    const topic = `homenavi/hdp/pairing/progress/${pairingSession.protocol}`;
+    const payloadString = JSON.stringify({ ...pairingSession, origin: 'device-hub' });
+    for (const entry of mqttListeners) {
+      if (topic.startsWith(entry.filter.replace(/#$/, ''))) entry.handler({ topic, payloadString });
+    }
+  };
   const notifySocket = (path, data) => {
     for (const listener of socketListeners.get(path) || []) listener({ data: JSON.stringify(data) });
   };
@@ -53,10 +68,9 @@ export function createBrowserDemo() {
           { instance_id: 'thermostat', widget_type: 'homenavi.device', enabled: true, settings: { ers_device_id: 'ers-thermostat', title: 'Home climate', fields: ['temperature'], controls: ['on', 'target_temperature'] } },
           { instance_id: 'bedroom', widget_type: 'homenavi.group.controls', enabled: true, settings: { group_id: 'group-bedroom', title: 'Bedroom lights' } },
           { instance_id: 'office', widget_type: 'homenavi.device.multi', enabled: true, settings: { title: 'Office essentials', device_ids: ['ers-desk', 'ers-office-strip', 'ers-air-purifier'] } },
-          { instance_id: 'outdoor-graph', widget_type: 'homenavi.device.graph', enabled: true, settings: { ers_device_id: 'ers-terrace-climate', metric: 'temperature', title: 'Outdoor temperature' } },
-          { instance_id: 'dining', widget_type: 'homenavi.device', enabled: true, settings: { ers_device_id: 'ers-dining-light', title: 'Dining pendant', controls: ['on', 'brightness', 'color_temp'] } },
+          { instance_id: 'dining', widget_type: 'homenavi.device', enabled: true, settings: { ers_device_id: 'ers-dining-light', title: 'Dining pendant', controls: ['on', 'brightness', 'color_temp'], fields_layout: 'list' } },
           { instance_id: 'away', widget_type: 'homenavi.automation.manual_trigger', enabled: true, settings: { workflow_id: 'wf-away', title: 'Away from home' } },
-          { instance_id: 'energy', widget_type: 'homenavi.device', enabled: true, settings: { ers_device_id: 'ers-laundry', title: 'Laundry energy', fields: ['power', 'energy'], controls: ['on'] } },
+          { instance_id: 'energy', widget_type: 'homenavi.device', enabled: true, settings: { ers_device_id: 'ers-laundry', title: 'Laundry plug', fields: ['power', 'energy'], controls: ['on'] } },
         ];
         doc.items.push(...extraItems);
         for (const [columns, layout] of Object.entries(doc.layouts_by_cols)) {
@@ -78,9 +92,8 @@ export function createBrowserDemo() {
           { i: 'graph-1', x: 0, y: 10, w: 2, h: 5 },
           { i: 'bedroom', x: 2, y: 12, w: 1, h: 6 },
           { i: 'dining', x: 3, y: 14, w: 1, h: 5 },
-          { i: 'outdoor-graph', x: 0, y: 15, w: 2, h: 5 },
-          { i: 'office', x: 2, y: 18, w: 1, h: 5 },
-          { i: 'energy', x: 3, y: 19, w: 1, h: 5 },
+          { i: 'office', x: 0, y: 15, w: 1, h: 5 },
+          { i: 'energy', x: 1, y: 15, w: 1, h: 5 },
         ];
         const saved = await client.updateDashboard(current.data.layout_version, doc);
         if (!saved.success) throw new Error(saved.error || 'Could not initialize the demo dashboard.');
@@ -140,7 +153,24 @@ export function createBrowserDemo() {
     else if (path === '/api/auth/users' && get) result = await client.listUsers({ q: url.searchParams.get('q') || '', page: Number(url.searchParams.get('page') || 1), pageSize: Number(url.searchParams.get('page_size') || 25) });
     else if (path === '/api/auth/oauth/consents') result = ok({ consents: [] });
     else if (path === '/api/hdp/devices' && get) result = await client.listDevices();
-    else if (path === '/api/hdp/pairings' || path === '/api/hdp/pairing-config' || path === '/api/hdp/integrations') result = ok([]);
+    else if (path === '/api/hdp/pairing-config' && get) result = ok([{ protocol: 'demo', label: 'Demo device', schema_version: '1', supported: true, notes: 'This is a simulation. No real device will be added.', cta_label: 'Start mock pairing' }]);
+    else if (path === '/api/hdp/integrations' && get) result = ok([{ protocol: 'demo', label: 'Demo device', status: 'active' }]);
+    else if (path === '/api/hdp/pairings' && get) result = ok(pairingSession ? [pairingSession] : []);
+    else if (path === '/api/hdp/pairings' && post) {
+      if (body.protocol !== 'demo') result = { success: false, status: 400, error: 'Only demo pairing is available.', data: { error: 'Only demo pairing is available.' } };
+      else if (pairingSession?.active) result = { success: false, status: 409, error: 'Mock pairing is already active.', data: { error: 'Mock pairing is already active.' } };
+      else {
+        stopPairingTimers();
+        const startedAt = Date.now();
+        pairingSession = { id: `demo-pairing-${startedAt}`, protocol: 'demo', status: 'active', active: true, started_at: new Date(startedAt).toISOString(), expires_at: new Date(startedAt + 180000).toISOString(), added_devices: [] };
+        pairingTimers = [setTimeout(() => updatePairing('device_detected'), 1200), setTimeout(() => updatePairing('interviewing'), 2600), setTimeout(() => updatePairing('completed'), 4200)];
+        result = ok({ ...pairingSession }, 201);
+      }
+    }
+    else if (path === '/api/hdp/pairings' && del) {
+      if (url.searchParams.get('protocol') !== 'demo' || !pairingSession?.active) result = { success: false, status: 404, error: 'No active mock pairing.', data: { error: 'No active mock pairing.' } };
+      else { stopPairingTimers(); updatePairing('stopped'); result = ok({ stopped: true }); }
+    }
     else if (path === '/api/ers/devices' && get) result = await client.listErsDevices();
     else if (path === '/api/ers/devices' && post) result = await client.createErsDevice(body);
     else if (path === '/api/ers/groups' && get) result = await client.listErsGroups();

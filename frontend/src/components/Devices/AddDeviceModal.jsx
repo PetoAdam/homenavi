@@ -685,9 +685,11 @@ export default function AddDeviceModal({
   const renderSuccessStep = () => (
     <div className="auth-modal-content-inner add-device-step add-device-success-step">
       <FontAwesomeIcon icon={faCircleCheck} className="add-device-success-icon" />
-      <h3>{pairedDevicesSummary.length > 1 ? 'Devices connected' : 'Device connected'}</h3>
+      <h3>{globalThis.__HOMENAVI_DEMO__ ? 'Mock pairing complete' : pairedDevicesSummary.length > 1 ? 'Devices connected' : 'Device connected'}</h3>
       <p>
-        {pairedDevicesSummary.length > 1
+        {globalThis.__HOMENAVI_DEMO__
+          ? 'No device was added because this was a mock pairing.'
+          : pairedDevicesSummary.length > 1
           ? `${pairedDevicesSummary.length} devices were added and are now syncing automatically.`
           : 'Your device is paired and syncing events automatically.'}
       </p>

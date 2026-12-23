@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createBrowserDemo } from './browserDemo';
 import { createDemoClient } from './demoClient';
+import { validateWorkflow } from './workflowEdit';
 
 afterEach(() => vi.useRealTimers());
 
@@ -20,6 +21,10 @@ describe('browser demo', () => {
     expect(layout.find((item) => item.i === 'group-1')).toMatchObject({ y: 5, h: 5 });
     expect(layout.find((item) => item.i === 'thermostat')).toMatchObject({ y: 5, h: 5 });
     expect(first.data.doc.items.find((item) => item.instance_id === 'group-1').settings.fields_layout).toBe('list');
+    expect(first.data.doc.items.filter((item) => item.widget_type === 'homenavi.device.graph')).toHaveLength(1);
+    expect(first.data.doc.items.find((item) => item.instance_id === 'dining').settings.fields_layout).toBe('list');
+    expect(layout.find((item) => item.i === 'office')).toMatchObject({ x: 0, y: 15 });
+    expect(layout.find((item) => item.i === 'energy')).toMatchObject({ x: 1, y: 15 });
     const doc = structuredClone(first.data.doc);
     doc.items = doc.items.filter((item) => item.instance_id !== 'spotify-demo');
     const saved = await demo.request('PUT', '/api/dashboard/me', { layout_version: first.data.layout_version, doc });
@@ -47,6 +52,38 @@ describe('browser demo', () => {
     unsubscribe();
   });
 
+  it('simulates pairing progress without adding a device and supports cancellation', async () => {
+    vi.useFakeTimers();
+    const demo = createBrowserDemo();
+    const originalDevices = (await demo.client.listDevices()).data;
+    const progress = vi.fn();
+    const unsubscribe = demo.mqtt.subscribe('homenavi/hdp/pairing/progress/#', progress);
+    expect((await demo.request('GET', '/api/hdp/pairing-config')).data[0]).toMatchObject({ protocol: 'demo', supported: true });
+    expect((await demo.request('POST', '/api/hdp/pairings', { protocol: 'demo' })).status).toBe(201);
+    expect((await demo.request('POST', '/api/hdp/pairings', { protocol: 'demo' })).status).toBe(409);
+    await vi.advanceTimersByTimeAsync(4200);
+    expect(progress.mock.calls.map(([event]) => JSON.parse(event.payloadString).status)).toEqual(['device_detected', 'interviewing', 'completed']);
+    expect((await demo.request('GET', '/api/hdp/pairings')).data[0]).toMatchObject({ status: 'completed', active: false, added_devices: [] });
+    expect((await demo.client.listDevices()).data).toEqual(originalDevices);
+    expect((await demo.request('POST', '/api/hdp/pairings', { protocol: 'demo' })).status).toBe(201);
+    expect((await demo.request('DELETE', '/api/hdp/pairings?protocol=demo')).success).toBe(true);
+    await vi.advanceTimersByTimeAsync(4200);
+    expect((await demo.request('GET', '/api/hdp/pairings')).data[0].status).toBe('stopped');
+    unsubscribe();
+  });
+
+  it('provides editable multi-step demo automations', async () => {
+    const demo = createBrowserDemo();
+    const workflows = (await demo.client.listWorkflows()).data.workflows;
+    expect(workflows).toHaveLength(3);
+    for (const workflow of workflows) {
+      expect(workflow.definition.nodes.length).toBeGreaterThanOrEqual(4);
+      expect(() => validateWorkflow(workflow.definition)).not.toThrow();
+      expect((await demo.client.updateWorkflow(workflow.id, workflow.definition)).success).toBe(true);
+    }
+    expect((await demo.client.runWorkflow('wf-away')).success).toBe(true);
+  });
+
   it('expands only the browser home and resets its thermostat and inventory', async () => {
     vi.useFakeTimers();
     const demo = createBrowserDemo();
@@ -54,6 +91,11 @@ describe('browser demo', () => {
     expect((await mobile.listErsRooms()).data).toHaveLength(3);
     expect((await mobile.listDevices()).data).toHaveLength(6);
     expect((await demo.client.listErsRooms()).data).toHaveLength(9);
+    const mapDevices = (await demo.client.listErsDevices()).data;
+    for (const [first, second] of [['ers-desk', 'ers-office-strip'], ['ers-bedside-left', 'ers-bedside-right'], ['ers-hallway-light', 'ers-thermostat']]) {
+      const positions = [first, second].map((id) => mapDevices.find((device) => device.id === id).meta.map.y);
+      expect(Math.abs(positions[0] - positions[1])).toBeGreaterThanOrEqual(65);
+    }
     expect((await demo.client.listDevices()).data).toHaveLength(19);
     expect((await demo.client.listErsGroups()).data).toHaveLength(5);
     const devices = (await demo.client.listDevices()).data;
