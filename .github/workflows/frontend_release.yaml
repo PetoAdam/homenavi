@@ -21,4 +21,5 @@ jobs:
       build_args: |
         HOMENAVI_APP_VERSION=${{ github.ref_name }}
         GITHUB_SHA=${{ github.sha }}
+        HOMENAVI_DEMO=${{ contains(github.ref_name, '-demo.') }}
     secrets: inherit
